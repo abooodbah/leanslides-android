@@ -51,7 +51,11 @@ class ManifestTest {
         for (type in PRESENTATION_TYPES + PRESENTATION_TYPES.map { it.lowercase() }) {
             assertTrue("VIEW filters accept $type: $types", type in types)
         }
-        assertTrue("VIEW filters accept content URIs", view.any { "content" in data(it, "scheme") })
+        // A filter with a MIME type and no scheme also matches file: URIs,
+        // which the app could not read without storage permission.
+        for (filter in view) {
+            assertEquals("every VIEW filter names its scheme", listOf("content"), data(filter, "scheme"))
+        }
         // A legacy .ppt or an .odp opened another way gets the desktop's
         // plain message, but the app does not offer itself for them.
         assertTrue("legacy .ppt is not claimed", "application/vnd.ms-powerpoint" !in types)
