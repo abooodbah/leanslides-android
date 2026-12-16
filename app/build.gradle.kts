@@ -97,6 +97,14 @@ android {
     }
 }
 
+// The JVM tests read files Gradle does not track as their inputs: the source
+// manifest and every text file in the repository. Without this, a changed
+// manifest leaves the test task "up to date" and an old pass is reported.
+tasks.withType<Test>().configureEach {
+    outputs.upToDateWhen { false }
+    outputs.cacheIf { false }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
