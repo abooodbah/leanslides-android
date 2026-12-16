@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's own text. English is the fallback: values-zh-rCN and values-ja
+     translate only the strings desktop LeanSlides translates, with the
+     desktop's words (assets/i18n.js at v0.2.0). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="app_name" translatable="false">LeanSlides</string>
+
+    <!-- The empty screen: desktop state.emptyTitle, state.emptyMessage and
+         open.presentation. -->
+    <string name="empty_title">Read presentations without opening an editor.</string>
+    <string name="empty_message">Open a .pptx file to read it here. LeanSlides never runs macros.</string>
+    <string name="open_presentation">Open presentation</string>
+</resources>

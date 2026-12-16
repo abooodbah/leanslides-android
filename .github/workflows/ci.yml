@@ -34,7 +34,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v5
 
       - name: Lint, unit tests, release APK and bundle
-        run: ./gradlew --no-daemon -PdebugSignRelease lint testDebugUnitTest assembleRelease bundleRelease
+        run: ./gradlew --no-daemon --continue -PdebugSignRelease lint testDebugUnitTest assembleRelease bundleRelease
 
       - name: Check the release APK requests no permissions
         run: |
