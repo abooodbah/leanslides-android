@@ -101,6 +101,15 @@ class PhoneTest {
     fun aLongPressSelectsSlideText() {
         Reader.open(Reader.GARDEN).use { scenario ->
             Reader.waitForDeck(scenario)
+            // The slide is first laid out at its own size and then fitted;
+            // press only once the word is on screen.
+            Reader.waitFor(
+                scenario,
+                "(function(){var s=Array.from(document.querySelectorAll('#stage .slide span'))" +
+                    ".filter(function(s){return s.textContent.indexOf('community')>=0})[0];if(!s)return false;" +
+                    "var r=s.getBoundingClientRect();return r.left>=0&&r.right<=document.documentElement.clientWidth&&" +
+                    "r.top>=0&&r.bottom<=document.documentElement.clientHeight})()",
+            )
             val box = Reader.js(
                 scenario,
                 "(function(){var r=Array.from(document.querySelectorAll('#stage .slide span'))" +
