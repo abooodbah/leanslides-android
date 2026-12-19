@@ -2,6 +2,7 @@ package io.github.abooodbah.leanslides
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.webkit.WebView
@@ -95,7 +96,43 @@ object Reader {
             if (js(scenario, "Boolean($condition)") == true) return
             SystemClock.sleep(100)
         }
-        fail("timed out waiting for $condition; state: " + js(scenario, STATE))
+        fail("timed out waiting for $condition; state: " + js(scenario, STATE) + "; windows: " + windows())
+    }
+
+    /** The window with input focus and the app that has it, for a failure message. */
+    fun windows(): String {
+        val out = instrumentation.uiAutomation.executeShellCommand("dumpsys window")
+        val text = android.os.ParcelFileDescriptor.AutoCloseInputStream(out).bufferedReader().use { it.readText() }
+        return text.lines()
+            .filter { "mCurrentFocus" in it || "mFocusedApp" in it || "mInputMethodWindow" in it }
+            .distinct()
+            .joinToString(" | ") { it.trim() }
+    }
+
+    /**
+     * Waits until the activity's window has input focus and no keyboard
+     * covers it. The test injects input only into its own app's windows;
+     * anything sent before then is dropped without an error, which made a
+     * swipe or a key press vanish now and then.
+     */
+    fun readyForInput(scenario: ActivityScenario<MainActivity>) {
+        val deadline = SystemClock.uptimeMillis() + 10_000
+        while (SystemClock.uptimeMillis() < deadline) {
+            var ready = false
+            scenario.onActivity { activity ->
+                val view = activity.window.decorView
+                val keyboard = Build.VERSION.SDK_INT >= 30 &&
+                    view.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == true
+                if (keyboard) {
+                    activity.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                        .hideSoftInputFromWindow(view.windowToken, 0)
+                }
+                ready = activity.hasWindowFocus() && !keyboard
+            }
+            if (ready) return
+            SystemClock.sleep(100)
+        }
+        fail("the app's window did not get input focus; windows: " + windows())
     }
 
     /** A deck on screen with its first slide drawn. */
@@ -138,10 +175,14 @@ object Reader {
         val (from, to) = if (toNext) right to left else left to right
         // What the page saw, for the failure message if the slide does not turn.
         js(scenario, TOUCH_LOG)
+        readyForInput(scenario)
         val down = SystemClock.uptimeMillis()
         touch(MotionEvent.ACTION_DOWN, down, down, from, y)
         for (step in 1..10) touch(MotionEvent.ACTION_MOVE, down, down + step * 12L, from + (to - from) * step / 10, y)
         touch(MotionEvent.ACTION_UP, down, down + 140, to, y)
+        // The page saw the whole swipe, so a test that expects nothing to
+        // change is not passing on a swipe that never arrived.
+        waitFor(scenario, "window.__touchLog.some(function(e){return e.indexOf('touchend ') === 0})", 5_000)
     }
 
     /**
@@ -158,6 +199,7 @@ object Reader {
         val view = activity(scenario).webViewForTest!!
         val origin = IntArray(2)
         instrumentation.runOnMainSync { view.getLocationOnScreen(origin) }
+        readyForInput(scenario)
         val ratio = box.getDouble(2)
         val x = origin[0] + (box.getDouble(0) * ratio).toFloat()
         val y = origin[1] + (box.getDouble(1) * ratio).toFloat()
@@ -197,7 +239,7 @@ object Reader {
             " touches: window.__touchLog})"
 
     private const val TOUCH_LOG =
-        "if (!window.__touchLog) { window.__touchLog = [];" +
+        "if (window.__touchLog) { window.__touchLog.length = 0; } else { window.__touchLog = [];" +
             " ['touchstart','touchmove','touchend','touchcancel','keydown'].forEach(function(type){" +
             " document.addEventListener(type, function(e){ var t = (e.changedTouches || [])[0];" +
             " if (window.__touchLog.length < 40) window.__touchLog.push(type + ' ' + (e.target.id || e.target.className || e.target.tagName) +" +

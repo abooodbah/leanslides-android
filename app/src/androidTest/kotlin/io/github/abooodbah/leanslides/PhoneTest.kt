@@ -73,6 +73,7 @@ class PhoneTest {
             // A tap moves the show on, as in PowerPoint.
             Reader.js(scenario, "document.getElementById('stage').click()")
             Reader.waitFor(scenario, "document.getElementById('slideCounter').textContent === 'Slide 2 of 5'")
+            Reader.readyForInput(scenario)
             Reader.instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             Reader.waitFor(scenario, "!document.documentElement.hasAttribute('data-presenting')")
             waitForBars(scenario, true)
@@ -112,6 +113,7 @@ class PhoneTest {
             val ratio = box.getDouble(2)
             val x = origin[0] + (box.getDouble(0) * ratio).toFloat()
             val y = origin[1] + (box.getDouble(1) * ratio).toFloat()
+            Reader.readyForInput(scenario)
             val down = SystemClock.uptimeMillis()
             touch(MotionEvent.ACTION_DOWN, down, down, x, y)
             SystemClock.sleep(1200)
@@ -131,6 +133,7 @@ class PhoneTest {
             Reader.waitFor(scenario, "!document.getElementById('findInput').disabled")
             scenario.onActivity { it.webViewForTest!!.requestFocus() }
             Reader.js(scenario, "document.getElementById('stage').focus()")
+            Reader.readyForInput(scenario)
             val time = SystemClock.uptimeMillis()
             val meta = KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON or KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON
             Reader.instrumentation.sendKeySync(KeyEvent(time, time, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_C, 0, meta))

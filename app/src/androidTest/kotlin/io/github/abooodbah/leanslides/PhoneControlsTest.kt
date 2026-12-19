@@ -203,6 +203,7 @@ class PhoneControlsTest {
             menu(scenario, "present")
             Reader.waitFor(scenario, "document.documentElement.hasAttribute('data-presenting')")
             scenario.onActivity { assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, it.requestedOrientation) }
+            Reader.readyForInput(scenario)
             Reader.instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             Reader.waitFor(scenario, "!document.documentElement.hasAttribute('data-presenting')")
             scenario.onActivity { assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, it.requestedOrientation) }
@@ -232,11 +233,13 @@ class PhoneControlsTest {
             Reader.waitForDeck(scenario)
             menu(scenario, "settings")
             Reader.waitFor(scenario, "!document.getElementById('settingsPanel').hidden")
+            Reader.readyForInput(scenario)
             Reader.instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             Reader.waitFor(scenario, "document.getElementById('settingsPanel').hidden")
             scenario.onActivity { assertFalse(it.isFinishing) }
             Reader.js(scenario, "document.getElementById('androidMenuButton').click()")
             Reader.waitFor(scenario, "!document.getElementById('androidMenu').hidden")
+            Reader.readyForInput(scenario)
             Reader.instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             Reader.waitFor(scenario, "document.getElementById('androidMenu').hidden")
             scenario.onActivity { assertFalse(it.isFinishing) }
