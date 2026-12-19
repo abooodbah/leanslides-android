@@ -35,6 +35,8 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import android.widget.FrameLayout
 import android.widget.TextView
 import java.io.ByteArrayInputStream
@@ -467,6 +469,7 @@ class MainActivity : Activity() {
             ReaderCommand.Ready -> {
                 readerReady = true
                 presenting = false
+                setBackToPage(false)
                 phase("reader ready")
                 sendHost()
                 send(HostMessages.theme(theme))
@@ -497,6 +500,7 @@ class MainActivity : Activity() {
                 if (awaitingFirstRender && command.generation == generation) reportDrawn()
             }
             is ReaderCommand.RenderFailed -> if (awaitingFirstRender) reportDrawn()
+            is ReaderCommand.Back -> setBackToPage(command.open)
         }
     }
 
@@ -626,26 +630,45 @@ class MainActivity : Activity() {
     }
 
     // Back closes what the page has open (the link dialog, the menu, the
-    // settings), then ends a show, as Esc does on the desktop; with nothing
-    // open it leaves. The page answers through LeanSlidesAndroid.back().
-    @SuppressLint("GestureBackNavigation")
-    @Deprecated("Back before Android 13; the platform still calls it without an OnBackInvokedCallback.")
-    override fun onBackPressed() {
-        val view = webView
-        if (view == null || !readerReady) {
-            leave()
-            return
+    // settings), then ends a show, as Esc does on the desktop. The page says
+    // when something is open; only then does the app take back, so that
+    // otherwise Android's own back leaves the app (with its preview on
+    // Android 13 and later, where onBackPressed is not called).
+    private var backToPage = false
+    private var backCallback: Any? = null
+
+    private fun setBackToPage(open: Boolean) {
+        backToPage = open
+        if (Build.VERSION.SDK_INT < 33) return
+        val dispatcher = onBackInvokedDispatcher
+        val registered = backCallback as OnBackInvokedCallback?
+        if (open && registered == null) {
+            val callback = OnBackInvokedCallback { backInPage() }
+            dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
+            backCallback = callback
+        } else if (!open && registered != null) {
+            dispatcher.unregisterOnBackInvokedCallback(registered)
+            backCallback = null
         }
-        view.evaluateJavascript("window.LeanSlidesAndroid ? window.LeanSlidesAndroid.back() : false") { handled ->
-            if (handled != "true" && !isFinishing && !isDestroyed) {
-                if (presenting) {
-                    setPresenting(false)
-                    send(HostMessages.presenting(false))
-                } else {
-                    leave()
-                }
+    }
+
+    private fun backInPage() {
+        val view = webView ?: return
+        view.evaluateJavascript("window.LeanSlidesAndroid && window.LeanSlidesAndroid.back()") { handled ->
+            // The page had nothing left to close after all; end a show the
+            // app still thinks is on.
+            if (handled != "true" && presenting && !isDestroyed) {
+                setPresenting(false)
+                send(HostMessages.presenting(false))
             }
         }
+    }
+
+    // Android 12 and earlier call this, never the callback above.
+    @SuppressLint("GestureBackNavigation")
+    @Deprecated("Back before Android 13; later versions use the callback in setBackToPage.")
+    override fun onBackPressed() {
+        if (backToPage && webView != null) backInPage() else leave()
     }
 
     private fun leave() {

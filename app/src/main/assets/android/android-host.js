@@ -427,6 +427,37 @@
     return false;
   }
 
+  // The app takes back only while something is open, so that otherwise
+  // Android's own back (and its preview of leaving) applies. It is told
+  // whenever that changes.
+  var backOpen = false;
+
+  function somethingOpen() {
+    var dialog = byId("linkDialog");
+    var settings = byId("settingsPanel");
+    return !!((dialog && !dialog.hidden) || (menu && !menu.hidden) || (settings && !settings.hidden) ||
+      document.documentElement.hasAttribute("data-presenting"));
+  }
+
+  function reportBack() {
+    var open = somethingOpen();
+    if (open === backOpen) return;
+    backOpen = open;
+    window.chrome.webview.postMessage(JSON.stringify({ type: "androidBack", open: open }));
+  }
+
+  function watchBack() {
+    var observer = new MutationObserver(reportBack);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-presenting"] });
+    ["linkDialog", "settingsPanel", "androidMenu"].forEach(function (id) {
+      var node = byId(id);
+      if (node) observer.observe(node, { attributes: true, attributeFilter: ["hidden"] });
+    });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchBack);
+  else watchBack();
+
   window.LeanSlidesAndroid = Object.freeze({
     connected: function () { return port !== null; },
     back: back
