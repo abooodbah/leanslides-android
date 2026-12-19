@@ -21,6 +21,8 @@ class ReaderCommandTest {
         assertEquals(ReaderCommand.Present(false), parse("{\"type\":\"present\",\"on\":false}"))
         assertEquals(ReaderCommand.Rendered(3, 0, 41), parse("{\"type\":\"rendered\",\"tab\":1,\"generation\":3,\"slide\":0,\"ms\":41}"))
         assertEquals(ReaderCommand.RenderFailed(3), parse("{\"type\":\"renderFailed\",\"generation\":3}"))
+        assertEquals(ReaderCommand.Back(true), parse("{\"type\":\"androidBack\",\"open\":true}"))
+        assertEquals(ReaderCommand.Back(false), parse("{\"type\":\"androidBack\",\"open\":false}"))
     }
 
     @Test
@@ -46,6 +48,7 @@ class ReaderCommandTest {
             "{\"type\":\"setLanguage\",\"language\":\"zh-TW\"}",
             "{\"type\":\"present\",\"on\":\"true\"}",
             "{\"type\":\"present\"}",
+            "{\"type\":\"androidBack\",\"open\":1}",
             "{\"type\":\"ready\",\"pad\":\"" + "a".repeat(64 * 1024) + "\"}",
         )) {
             assertNull(ignored.take(80), parse(ignored))

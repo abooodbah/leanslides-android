@@ -44,6 +44,17 @@ object Reader {
         webViewMajor >= WebViewSupport.MINIMUM_MAJOR,
     )
 
+    /**
+     * The emulator shows a one-time "viewing full screen" notice the first
+     * time an app hides the system bars; it covers the app and would take
+     * the test's touches. Marks it as already seen.
+     */
+    fun quietFullScreenNotice() {
+        instrumentation.uiAutomation
+            .executeShellCommand("settings put secure immersive_mode_confirmations confirmed")
+            .close()
+    }
+
     fun activity(scenario: ActivityScenario<MainActivity>): MainActivity {
         var found: MainActivity? = null
         scenario.onActivity { found = it }
@@ -129,6 +140,28 @@ object Reader {
         touch(MotionEvent.ACTION_DOWN, down, down, from, y)
         for (step in 1..10) touch(MotionEvent.ACTION_MOVE, down, down + step * 12L, from + (to - from) * step / 10, y)
         touch(MotionEvent.ACTION_UP, down, down + 140, to, y)
+    }
+
+    /**
+     * A real tap on the element [selector] matches, as a finger gives it. The
+     * page counts only such input as the person's own (a script's click()
+     * may not write to the clipboard, for one).
+     */
+    fun tap(scenario: ActivityScenario<MainActivity>, selector: String) {
+        val box = js(
+            scenario,
+            "(function(){var r=document.querySelector(${JSONObject.quote(selector)}).getBoundingClientRect();" +
+                "return [r.left+r.width/2, r.top+r.height/2, window.devicePixelRatio]})()",
+        ) as org.json.JSONArray
+        val view = activity(scenario).webViewForTest!!
+        val origin = IntArray(2)
+        instrumentation.runOnMainSync { view.getLocationOnScreen(origin) }
+        val ratio = box.getDouble(2)
+        val x = origin[0] + (box.getDouble(0) * ratio).toFloat()
+        val y = origin[1] + (box.getDouble(1) * ratio).toFloat()
+        val down = SystemClock.uptimeMillis()
+        touch(MotionEvent.ACTION_DOWN, down, down, x, y)
+        touch(MotionEvent.ACTION_UP, down, down + 60, x, y)
     }
 
     private fun touch(action: Int, down: Long, time: Long, x: Float, y: Float) {

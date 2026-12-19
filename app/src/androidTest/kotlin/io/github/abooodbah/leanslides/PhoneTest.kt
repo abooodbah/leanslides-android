@@ -33,6 +33,7 @@ class PhoneTest {
     @Before
     fun start() {
         Reader.assumeReader()
+        Reader.quietFullScreenNotice()
         prefs.edit().clear().commit()
     }
 
@@ -275,13 +276,16 @@ class PhoneTest {
         }
     }
 
-    /** Elements of the interface (not the slide) whose text is clipped or that reach past the edges. */
+    /**
+     * Elements of the interface (not the slide, and not the text kept for
+     * screen readers only) whose text is clipped or that reach past the edges.
+     */
     private fun overflow(scenario: ActivityScenario<MainActivity>): String =
         Reader.js(
             scenario,
             "JSON.stringify((function(){var out=[],W=document.documentElement.clientWidth;" +
                 "document.querySelectorAll('body *').forEach(function(el){" +
-                "if(el.closest('#stage, #thumbs'))return;var r=el.getBoundingClientRect();" +
+                "if(el.closest('#stage, #thumbs, .visually-hidden'))return;var r=el.getBoundingClientRect();" +
                 "if(!r.width||!r.height)return;var s=getComputedStyle(el);if(s.visibility==='hidden')return;" +
                 "if(el.children.length===0&&el.textContent.trim()&&s.textOverflow!=='ellipsis'&&el.scrollWidth>el.clientWidth+1&&s.overflowX!=='visible')" +
                 "out.push('clipped '+(el.id||el.className)+': '+el.textContent.trim().slice(0,30));" +

@@ -32,6 +32,7 @@ class PhoneControlsTest {
     @Before
     fun start() {
         Reader.assumeReader()
+        Reader.quietFullScreenNotice()
         prefs.edit().clear().commit()
     }
 
@@ -86,7 +87,10 @@ class PhoneControlsTest {
             Reader.waitFor(scenario, "!document.getElementById('settingsPanel').hidden")
             Reader.js(scenario, "document.getElementById('settingsClose').click()")
             Reader.waitFor(scenario, "!document.getElementById('findInput').disabled")
-            menu(scenario, "copy")
+            // Copying needs the person's own tap, as a finger gives it.
+            Reader.js(scenario, "document.getElementById('androidMenuButton').click()")
+            Reader.waitFor(scenario, "!document.getElementById('androidMenu').hidden")
+            Reader.tap(scenario, "#androidMenu [data-action=copy]")
             Reader.waitFor(scenario, "document.getElementById('statusToast').textContent === 'Slide text copied.'")
             var copied: String? = null
             scenario.onActivity { copied = it.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.toString() }
