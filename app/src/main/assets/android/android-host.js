@@ -529,8 +529,8 @@
 
     // Previous and next slide, beside the slide counter.
     var counter = byId("slideCounter");
-    var previous = el("button", { id: "androidPrevious", class: "android-step", type: "button" }, []);
-    var next = el("button", { id: "androidNext", class: "android-step", type: "button" }, []);
+    var previous = el("button", { id: "androidPrevious", class: "button button-secondary android-step", type: "button" }, []);
+    var next = el("button", { id: "androidNext", class: "button button-secondary android-step", type: "button" }, []);
     previous.addEventListener("click", function () { press("PageUp"); });
     next.addEventListener("click", function () { press("PageDown"); });
     counter.parentNode.insertBefore(previous, counter);

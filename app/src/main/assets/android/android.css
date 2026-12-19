@@ -226,8 +226,6 @@
   /* The slide counter between its two buttons. */
   .status {
     position: relative;
-    border-top: 0;
-    box-shadow: 0 -1px 0 var(--border);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -237,9 +235,14 @@
      The buttons are icons in targets of 44 by 44 px, like the book reader's
      chapter row; their words stay in the page for TalkBack and for the
      language, and are only not drawn. */
+  /* The row sits on the page, as the book reader's does: no strip, no line
+     above it, the buttons are boxes inset 8 px from the screen's edges. */
   .status {
     gap: 4px;
     padding: 4px 8px;
+    border-top: 0;
+    background: transparent;
+    box-shadow: none;
   }
 
   #slideCounter {
@@ -258,8 +261,6 @@
     height: 44px;
     flex: 0 0 44px;
     padding: 0;
-    border: 0;
-    background: transparent;
     overflow: hidden;
     color: transparent;
     font-size: 0;
