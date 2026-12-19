@@ -5,7 +5,7 @@ import android.app.Instrumentation
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.view.View
+import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -13,6 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -21,11 +22,17 @@ class LaunchTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
 
-    private fun launch(): ActivityScenario<Activity> {
+    private fun launch(): ActivityScenario<MainActivity> {
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
         assertNotNull("the app has a launcher entry", launch)
-        return ActivityScenario.launch(launch!!)
+        return ActivityScenario.launch<MainActivity>(launch!!)
     }
+
+    private fun shown(scenario: ActivityScenario<MainActivity>, selector: String): Boolean =
+        Reader.js(
+            scenario,
+            "(function(){var e=document.querySelector('$selector');if(!e)return false;var r=e.getBoundingClientRect();return r.width>0&&r.height>0})()",
+        ) == true
 
     @Test
     fun launcherStartsTheApp() {
@@ -35,21 +42,37 @@ class LaunchTest {
     }
 
     @Test
-    fun theEmptyScreenOffersAnOpenButton() {
+    fun theEmptyScreenIsTheReadersOwnPageWithItsOpenButtons() {
+        Reader.assumeReader()
         launch().use { scenario ->
+            Reader.waitFor(scenario, "!document.getElementById('statePane').hidden && document.getElementById('statePane').dataset.state === 'empty'")
+            assertEquals("Open presentation", Reader.text(scenario, "#stateOpenButton"))
+            assertEquals("Open", Reader.text(scenario, "#openButton"))
+            assertTrue(shown(scenario, "#stateOpenButton"))
+            assertTrue(shown(scenario, "#openButton"))
+            assertTrue(shown(scenario, "#settingsButton"))
+            assertFalse("no slides button without a presentation", shown(scenario, "#slidesButton"))
+            assertFalse("Find waits for a presentation", shown(scenario, "#findInput"))
             val id = context.resources.getIdentifier("open", "id", context.packageName)
-            assertTrue("the layout has an Open button (id/open)", id != 0)
+            assertEquals("the native empty screen is gone", 0, id)
+        }
+    }
+
+    @Test
+    fun theEmptyScreenSaysWhatIsNeededWhenTheWebViewIsTooOld() {
+        assumeTrue("this WebView is new enough", Reader.webViewMajor < WebViewSupport.MINIMUM_MAJOR)
+        launch().use { scenario ->
             scenario.onActivity { activity ->
-                val button = activity.findViewById<View>(id)
-                assertNotNull(button)
-                assertEquals(View.VISIBLE, button.visibility)
-                assertTrue(button.isEnabled)
+                val message = activity.findViewById<TextView>(R.id.message)
+                assertNotNull(message)
+                assertTrue(message.text.toString().contains("WebView ${WebViewSupport.MINIMUM_MAJOR}"))
             }
         }
     }
 
     @Test
-    fun theOpenButtonAsksTheSystemPickerForPresentations() {
+    fun theOpenButtonsAskTheSystemPickerForPresentations() {
+        Reader.assumeReader()
         // Answers the picker request at once, so no system picker appears.
         val asked = mutableListOf<Intent>()
         val monitor = object : Instrumentation.ActivityMonitor() {
@@ -62,21 +85,47 @@ class LaunchTest {
         instrumentation.addMonitor(monitor)
         try {
             launch().use { scenario ->
-                val id = context.resources.getIdentifier("open", "id", context.packageName)
-                assertTrue("the layout has an Open button (id/open)", id != 0)
-                scenario.onActivity { activity -> activity.findViewById<View>(id).performClick() }
-                instrumentation.waitForIdleSync()
-                val picker = synchronized(asked) { asked.toList() }
-                assertEquals("the picker was asked once", 1, picker.size)
-                assertTrue(picker[0].hasCategory(Intent.CATEGORY_OPENABLE))
-                val types = picker[0].getStringArrayExtra(Intent.EXTRA_MIME_TYPES).orEmpty().toList()
-                for (type in PRESENTATION_TYPES) assertTrue("$type in $types", type in types)
-                // Gmail, Drive and browsers can label a presentation as
-                // generic binary data; the core reads the content, not the name.
-                assertTrue("octet-stream in $types", "application/octet-stream" in types)
+                Reader.waitFor(scenario, "!document.getElementById('statePane').hidden")
+                for (button in listOf("stateOpenButton", "openButton")) {
+                    synchronized(asked) { asked.clear() }
+                    Reader.tap(scenario, "#$button")
+                    instrumentation.waitForIdleSync()
+                    val deadline = android.os.SystemClock.uptimeMillis() + 10_000
+                    while (synchronized(asked) { asked.isEmpty() } && android.os.SystemClock.uptimeMillis() < deadline) {
+                        android.os.SystemClock.sleep(100)
+                    }
+                    val picker = synchronized(asked) { asked.toList() }
+                    assertEquals("the picker was asked once by $button", 1, picker.size)
+                    assertTrue(picker[0].hasCategory(Intent.CATEGORY_OPENABLE))
+                    val types = picker[0].getStringArrayExtra(Intent.EXTRA_MIME_TYPES).orEmpty().toList()
+                    for (type in PRESENTATION_TYPES) assertTrue("$type in $types", type in types)
+                    // Gmail, Drive and browsers can label a presentation as
+                    // generic binary data; the core reads the content, not the name.
+                    assertTrue("octet-stream in $types", "application/octet-stream" in types)
+                }
             }
         } finally {
             instrumentation.removeMonitor(monitor)
+        }
+    }
+
+    @Test
+    fun aFileFromAnotherAppStillOpensWhenTheReaderIsNotYetCreated() {
+        Reader.assumeReader()
+        Reader.open(Reader.SMOKE).use { scenario ->
+            Reader.waitForDeck(scenario)
+            assertEquals("Slide 1 of 3", Reader.text(scenario, "#slideCounter"))
+        }
+    }
+
+    @Test
+    fun aFileSentToARunningEmptyAppReplacesTheEmptyScreen() {
+        Reader.assumeReader()
+        launch().use { scenario ->
+            Reader.waitFor(scenario, "!document.getElementById('statePane').hidden")
+            scenario.onActivity { activity -> activity.startActivity(Reader.viewIntent(FixtureProvider.uri(Reader.SMOKE)).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)) }
+            Reader.waitForDeck(scenario)
+            assertEquals("smoke.pptx", Reader.text(scenario, "#fileName"))
         }
     }
 
