@@ -55,11 +55,13 @@ Step 6, `slides/version-0.1.0`, pull request #6: version 0.1.0, the
 release notes (`docs/releases/v0.1.0.md`), `CHANGELOG.md`, and the
 "Release files" (`release.yml`) and "Play bundle" (`play-bundle.yml`)
 workflows. The README and site change that offers the download is in its
-own pull request, to merge only once the release exists.
+own pull request (#7), to merge only once the release exists. Pull request
+#8 fixes the notes beside miniz and pugixml, which still named the
+skeleton's library; the tag goes on #8's merge commit.
 
 ## Remaining
 
-- The tag v0.1.0 on #6's merge commit, the GitHub release, and the
+- The tag v0.1.0 on #8's merge commit, the GitHub release, and the
   "Release files" and "Play bundle" runs, from the maintainer's PC (below).
   Then merge the README and site pull request.
 - The repository secrets the two workflows read: `RELEASE_KEYSTORE_BASE64`,
@@ -76,12 +78,12 @@ own pull request, to merge only once the release exists.
 
 ### Release 0.1.0 from a PC
 
-The commit to tag is #6's merge commit. From a clone of this repository,
-with the GitHub CLI signed in as the maintainer:
+The commit to tag is #8's merge commit (#6 set the version; #8 came
+after it). From a clone of this repository, with the GitHub CLI signed in as the maintainer:
 
 ```sh
 git fetch origin
-git checkout "$(git log origin/main -1 --format=%H --grep='(#6)$')"
+git checkout "$(git log origin/main -1 --format=%H --grep='(#8)$')"
 tail -n +3 docs/releases/v0.1.0.md > /tmp/v0.1.0-notes.txt
 git tag -a v0.1.0 -F /tmp/v0.1.0-notes.txt --cleanup=whitespace
 git push origin v0.1.0

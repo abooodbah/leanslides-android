@@ -6,5 +6,5 @@ Release asset: https://github.com/zeux/pugixml/releases/download/v1.16/pugixml-1
 License: MIT (see `LICENSE.md`)
 
 `pugixml.cpp`, `pugixml.hpp`, and `pugiconfig.hpp` are copied unchanged from
-the release's `src/` folder. LeanDoc compiles them into `leandoc_core` with
+the release's `src/` folder. LeanSlides compiles them into `leanslides` with
 `PUGIXML_NO_EXCEPTIONS` and `PUGIXML_NO_XPATH`.

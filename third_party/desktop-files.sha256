@@ -35,11 +35,9 @@ a062220ac672824deb5aaaa2ad14344dd70c9a9c66cb55fc1893d0d836549633  app/src/main/c
 a3d810e32b9844ec81000f19b0d247557c32b7b7b491bb2b9a2486414d85be52  app/src/main/cpp/core/Zip.cpp
 1b0e9d1003afe81db83159f257d2a4bf55768e45d0738da5025d346f1f752530  app/src/main/cpp/core/Zip.h
 6f20fa7672b00e2e975c291df737cf227addf3ad32e36fef3fe0f416e4664d3d  app/src/main/cpp/third_party/miniz/LICENSE
-d0107f803c95c1e7bc319ac11d0cf0b7f4d11b2f967f87c36c0aa8273cda056d  app/src/main/cpp/third_party/miniz/README.md
 e2c1aeb66eef9191d8c3feb164db2def2335a61d039bf04ed849f6b042433b30  app/src/main/cpp/third_party/miniz/miniz.c
 b53b62ed122e559b8f679e3cb787a0b0035fe87a58f909da0e44931678f4e85f  app/src/main/cpp/third_party/miniz/miniz.h
 90974fbb120e966b452654eaae3ba6ee55f3647db3b28918a7649733ee99da97  app/src/main/cpp/third_party/pugixml/LICENSE.md
-b376fe5ef52df1a94f58c98272b28ca0187fdb05857068e40abe13c74a942996  app/src/main/cpp/third_party/pugixml/README.md
 e6c51fbc9a765608bd214ea47d229d3bbd6b650036cdffc94b96b498c202495c  app/src/main/cpp/third_party/pugixml/pugiconfig.hpp
 bd94cd9ec6ac67c0723422640bb243eab4a7c2d9fd5584dab77305a50fa31ef4  app/src/main/cpp/third_party/pugixml/pugixml.cpp
 0b7c94701df3d50981ffafe57f177c77b940e347c6e5d01073e4161f61299212  app/src/main/cpp/third_party/pugixml/pugixml.hpp
