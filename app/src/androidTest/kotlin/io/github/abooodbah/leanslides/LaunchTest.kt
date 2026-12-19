@@ -129,12 +129,17 @@ class LaunchTest {
         launch().use { scenario ->
             Reader.waitFor(scenario, "!document.getElementById('statePane').hidden && document.documentElement.dataset.platform === 'android'")
             val intent = Reader.viewIntent(FixtureProvider.uri(Reader.SMOKE))
-            var activity: MainActivity? = null
-            scenario.onActivity { activity = it }
+            var launched: Intent? = null
             // What the system does when a file is sent to the app that is open.
-            instrumentation.runOnMainSync { instrumentation.callActivityOnNewIntent(activity!!, intent) }
+            scenario.onActivity {
+                launched = it.intent
+                instrumentation.callActivityOnNewIntent(it, intent)
+            }
             Reader.waitForDeck(scenario)
             assertEquals("smoke.pptx", Reader.text(scenario, "#fileName"))
+            // ActivityScenario follows the activity by its intent; give the
+            // launch intent back so the scenario can close it.
+            scenario.onActivity { it.intent = launched }
         }
     }
 
