@@ -94,6 +94,22 @@ jobs:
           c++ --version | head -1
           scripts/check-native.sh
 
+  store-graphics:
+    name: Google Play graphics and text
+    # The icon, feature graphic and screenshots in store/ against Play's
+    # rules; the store text is checked by StoreTextTest in the build job.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Test the check
+        run: python3 scripts/test_check_store_graphics.py
+
+      - name: Check the graphics
+        run: python3 scripts/check-store-graphics.py
+
   emulator:
     name: Emulator tests (API ${{ matrix.api }})
     runs-on: ubuntu-24.04
