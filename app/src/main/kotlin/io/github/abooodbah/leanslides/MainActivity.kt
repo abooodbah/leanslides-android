@@ -55,8 +55,10 @@ import kotlin.math.roundToInt
  * core's JSON and pictures, through the deck addresses the desktop host
  * answers (docs/HOST.md).
  *
- * Until a file is opened the app shows its own empty screen, so starting it
- * without a file costs no WebView.
+ * Without a file the reader page shows its own empty state, with the same
+ * top bar and buttons as for a presentation, so the empty and error screens
+ * look like the other Lean apps'. Opening a file while the page is still
+ * loading works as before: the file is sent once the page connects.
  */
 class MainActivity : Activity() {
     // Milliseconds from creation to each step of the first presentation, for
@@ -124,11 +126,13 @@ class MainActivity : Activity() {
         root = FrameLayout(this)
         setContentView(root)
         layOutEdgeToEdge()
-        showEmptyScreen()
+        applyBarColors()
 
         val restored = savedInstanceState?.getString(STATE_URI)?.let(Uri::parse)
         val uri = restored ?: uriFrom(intent)
-        if (uri != null) open(uri) else reportDrawnSoon()
+        // No file: the page starts anyway and shows its empty state. An old
+        // WebView gets the plain message instead (startReader).
+        if (uri != null) open(uri) else startReader()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -266,13 +270,6 @@ class MainActivity : Activity() {
     }
 
     // Screens
-
-    private fun showEmptyScreen() {
-        root.removeAllViews()
-        layoutInflater.inflate(R.layout.empty, root, true)
-        root.findViewById<Button>(R.id.open).setOnClickListener { pickPresentation() }
-        applyBarColors()
-    }
 
     /** Puts the reader page on screen. False when this WebView cannot show it. */
     private fun startReader(): Boolean {
@@ -510,7 +507,10 @@ class MainActivity : Activity() {
 
     private fun sendCurrentView() {
         when (val current = shown) {
-            Shown.Empty -> if (!loading) send(HostMessages.empty())
+            Shown.Empty -> if (!loading) {
+                send(HostMessages.empty())
+                if (awaitingFirstRender) reportDrawn()
+            }
             is Shown.Presentation -> {
                 phase("presentation sent")
                 send(HostMessages.document(current.generation, current.name, current.index))

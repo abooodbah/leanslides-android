@@ -85,6 +85,11 @@ The app answers the same addresses as the desktop's Windows host
 - **Settings sheet**: the five themes (System, Light, Dark, Dim, Dusk), the
   Language choice (System, English, 简体中文, 日本語) and the app's version.
   The desktop's keyboard shortcut list is hidden on a phone.
+- **Empty and error screens** are the reader page's own state pane under the
+  same two-row top bar, as in LeanDoc Android. The page starts when the app
+  starts, with or without a file, so the first launch without a file starts a
+  WebView too. A phone whose WebView is older than 88 shows a plain message
+  instead.
 - Back closes an open sheet or dialog first, then ends a show, then leaves
   the app.
 
