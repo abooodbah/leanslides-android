@@ -65,7 +65,7 @@ class PhoneControlsTest {
             Reader.waitForDeck(scenario)
             assertFalse("the three-dot menu is gone", visible(scenario, "androidMenuButton"))
             assertEquals(0, Reader.count(scenario, "#androidMenu, #androidMenuButton"))
-            // The first row, as in LeanDoc: the name, the theme's dot, Settings, Open in another app, Open.
+            // The first row, as in the document reader: the name, the theme's dot, Settings, Open in another app, Open.
             val first = listOf("fileName", "themeButton", "settingsButton", "editorButton", "openButton")
             for (id in first) assertTrue("$id is on the first row", visible(scenario, id))
             val rowOne = first.map { Page.box(scenario, "#$it")!! }
@@ -79,7 +79,7 @@ class PhoneControlsTest {
             assertTrue("the second row is under the first", rowTwo[0].top >= rowOne.maxOf { it.bottom })
             assertTrue("Find is widest", rowTwo[0].width > 2 * rowTwo.drop(1).maxOf { it.width })
             for (id in listOf("zoomValue", "zoomIn", "zoomOut")) assertFalse("$id stays off a phone", visible(scenario, id))
-            // Same sizes, gaps and padding as LeanDoc 0.4.0.
+            // Same sizes, gaps and padding as the document reader 0.4.0.
             assertEquals("6px", Page.style(scenario, ".topbar", "padding-top"))
             assertEquals("12px", Page.style(scenario, ".topbar", "padding-left"))
             assertEquals("6px", Page.style(scenario, ".topbar", "row-gap"))

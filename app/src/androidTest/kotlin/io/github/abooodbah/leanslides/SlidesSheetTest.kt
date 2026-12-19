@@ -149,6 +149,29 @@ class SlidesSheetTest {
     }
 
     @Test
+    fun aSlideTallerThanWideKeepsClearOfTheButton() {
+        Reader.open(Reader.GARDEN).use { scenario ->
+            Reader.waitForDeck(scenario)
+            Reader.waitFor(scenario, "document.getElementById('stage').dataset.zoom === 'fit'")
+            // The reader sizes the frame from its data-width and data-height; a
+            // portrait page size stands in for a portrait deck.
+            Reader.js(
+                scenario,
+                "(function(){var f=document.querySelector('#stage .slide-frame');f.dataset.width='540';f.dataset.height='960';" +
+                    "window.dispatchEvent(new Event('resize'))})()",
+            )
+            Reader.waitFor(scenario, "document.documentElement.hasAttribute('data-tall-slide')")
+            Reader.waitFor(
+                scenario,
+                "(function(){var r=document.querySelector('#stage .slide-frame').getBoundingClientRect();return r.height>r.width*1.5})()",
+            )
+            val button = Page.box(scenario, "#slidesButton")!!
+            val slide = Page.box(scenario, "#stage .slide-frame")!!
+            assertFalse("the tall slide $slide, the button $button", button.overlaps(slide))
+        }
+    }
+
+    @Test
     fun theButtonIsHiddenWithNothingToListWhileASheetOrTheSettingsAreOpenAndInAShow() {
         Reader.open(Reader.GARDEN).use { scenario ->
             Reader.waitForDeck(scenario)
@@ -294,7 +317,7 @@ class SlidesSheetTest {
         }
     }
 
-    // The settings sheet: LeanDoc's rules.
+    // The settings sheet: the document reader's rules.
 
     @Test
     fun theSettingsOpenAsABottomSheetWithAHandleAndFortyFourPxChoicesAndTheVersion() {
