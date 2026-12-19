@@ -1,0 +1,16 @@
+{
+  "name": "LeanSlides for Android",
+  "short_name": "LeanSlides",
+  "description": "A read-only viewer for PowerPoint files on Android.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#faf9f7",
+  "theme_color": "#1a1917",
+  "icons": [
+    {
+      "src": "assets/leanslides-icon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}
