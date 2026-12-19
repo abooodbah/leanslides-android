@@ -37,6 +37,7 @@ skeleton app.
 | `store/*.md`, `store/*.txt`, `fastlane/metadata/android/en-US/*` | same | written for LeanSlides; the layout and the questions are the skeleton's |
 | `site/index.html`, `site/styles.css`, `site/validate.mjs`, `site/robots.txt`, `site/sitemap.xml`, `site/site.webmanifest`, `site/.nojekyll` | same | LeanSlides text; three screenshots; no sign-up and no download until a release exists (`RELEASED` in `validate.mjs`) |
 | `.github/workflows/pages.yml` | same | deploys only when run by hand |
+| `.github/workflows/release.yml`, `.github/workflows/play-bundle.yml` | same | LeanSlides file names; no empty comparison app and no phone test files in the release |
 | `.github/workflows/ci.yml` (`store-graphics`, `screenshots` jobs) | same | one screenshots job for `slides/store` branches |
 
 ## From desktop LeanSlides (v0.2.0)
