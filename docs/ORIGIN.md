@@ -44,6 +44,11 @@ skeleton app.
 | `native-tests/desktop/*` | `tests/core/CoreTests.cpp`, `ModelTests.cpp`, `TestZip.cpp`, `TestZip.h` | none |
 | `fixtures/desktop/tests/hosts/fixtures/*` | `tests/hosts/fixtures/*` | none |
 | `fixtures/desktop/docs/images/screenshot-source/*` | `docs/images/screenshot-source/community-garden-plan.pptx`, `make-demo-deck.py` | none |
+| `app/src/main/assets/reader/*` | `assets/*` (the reader page, `presets.json`, fonts, icon) | none |
+| `app/src/main/cpp/windows/DeckUrl.h` | `src/windows/DeckUrl.h` | none; the JNI `serve` call uses it as the desktop host does |
+| `native-tests/desktop/hosts/HostLogicTests.cpp` | `tests/hosts/HostLogicTests.cpp` | none |
+| `native-tests/desktop/windows/*` | `src/windows/ContextMenu.h`, `EditorChoice.h`, `HostJson.h`, `TestHooks.h`, `WebViewStart.h` | none; only the host logic tests use them |
+| `third_party/desktop/THIRD_PARTY_NOTICES.md` | `THIRD_PARTY_NOTICES.md` | none |
 
 `scripts/update-core.sh DESKTOP_CHECKOUT` makes these copies and writes
 `third_party/desktop-files.sha256`. CI checks every copy against it. To take
@@ -61,7 +66,22 @@ and `app/src/main/cpp/jni/`. They follow the skeleton's pattern (one shared
 library, a version script that exports only `JNI_OnLoad`, natives registered
 by name) but none of the skeleton's native code is used.
 
-The reader page and the host contract come in the next step.
+The reader page is served unchanged. `ReaderAssets.page` adds two lines to
+`reader.html` as it is served: the app's stylesheet after `reader.css` and
+the app's script before the first reader script. Those two files are new and
+are the only page code written for Android:
+
+- `app/src/main/assets/android/android-host.js` gives the page the
+  `window.chrome.webview` object it expects from WebView2, over a
+  `WebMessagePort`; sets the page language from `?lang=`; turns a sideways
+  swipe on the slide into the arrow keys; and shows the app's own failure
+  messages (file too large, out of memory, cannot read).
+- `app/src/main/assets/android/android.css` puts the thumbnails in a strip
+  under the slide on narrow screens and makes touch targets 44 px.
+
+The address rules (`ReaderAssets.assetPath`, the content types, 404 for
+everything else, the `nosniff` and `no-store` headers) follow
+`src/windows/App.cpp` at the tag.
 
 ## Not at the tag
 

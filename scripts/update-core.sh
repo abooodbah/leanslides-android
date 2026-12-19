@@ -33,6 +33,16 @@ copies=(
   "third_party/pugixml/pugiconfig.hpp:app/src/main/cpp/third_party/pugixml/"
   "third_party/pugixml/LICENSE.md:app/src/main/cpp/third_party/pugixml/"
   "third_party/pugixml/README.md:app/src/main/cpp/third_party/pugixml/"
+  "src/windows/DeckUrl.h:app/src/main/cpp/windows/"
+  "assets/*:app/src/main/assets/reader/"
+  "assets/fonts/*:app/src/main/assets/reader/fonts/"
+  "THIRD_PARTY_NOTICES.md:third_party/desktop/"
+  "tests/hosts/HostLogicTests.cpp:native-tests/desktop/hosts/"
+  "src/windows/ContextMenu.h:native-tests/desktop/windows/"
+  "src/windows/EditorChoice.h:native-tests/desktop/windows/"
+  "src/windows/HostJson.h:native-tests/desktop/windows/"
+  "src/windows/TestHooks.h:native-tests/desktop/windows/"
+  "src/windows/WebViewStart.h:native-tests/desktop/windows/"
   "tests/core/CoreTests.cpp:native-tests/desktop/"
   "tests/core/ModelTests.cpp:native-tests/desktop/"
   "tests/core/TestZip.cpp:native-tests/desktop/"
@@ -42,7 +52,7 @@ copies=(
   "docs/images/screenshot-source/make-demo-deck.py:fixtures/desktop/docs/images/screenshot-source/"
 )
 
-rm -rf "$here/app/src/main/cpp/core" "$here/app/src/main/cpp/third_party"
+rm -rf "$here/app/src/main/cpp/core" "$here/app/src/main/cpp/third_party" "$here/app/src/main/cpp/windows" "$here/app/src/main/assets/reader"
 list="$(mktemp)"
 trap 'rm -f "$list"' EXIT
 for copy in "${copies[@]}"; do

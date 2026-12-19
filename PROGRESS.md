@@ -26,13 +26,21 @@ file comes from.
 - Step 1, pull request #1, merged as 52eddc9. 8 JVM tests, 6 instrumented
   tests on API 26 and API 34.
 
+- Step 2, pull request #2, merged as d8f4433. The desktop core built with
+  the NDK; 32 golden answers byte for byte on the host and on the x86_64
+  emulator; 14,772 damaged copies opened under ASan and UBSan with no
+  failure.
+
 ## In progress
 
-Step 2, `slides/core`, pull request #2.
+Step 3, `slides/reading`, pull request #3: the desktop reader page in a
+WebView, deck addresses answered by the core as the desktop host answers
+them, Open with and Share, safety tests, and the measure job
+(`scripts/measure.sh`, `scripts/build-comparison.sh`).
 
 ## Remaining
 
-Steps 3 to 6.
+Steps 4 to 6.
 
 ## Known gaps
 
@@ -42,7 +50,23 @@ Steps 3 to 6.
 
 ## Measured numbers
 
-None yet. Measurement starts with the reader page (step 3).
+Step 2 (CI, release build): APK 1,388,319 bytes; libleanslides.so
+uncompressed 501,000 (arm64-v8a), 319,268 (armeabi-v7a), 524,528 (x86_64).
+
+Step 3, measure job on the API 34 emulator (x86_64, WebView 113, no GPU),
+next to LeanDoc Android 0.4.0 built from its tag, run 50460004128. Medians:
+
+| | LeanSlides | LeanDoc 0.4.0 |
+| --- | ---: | ---: |
+| Cold start to first slide or page drawn, small file, ms | 1103 (890 to 1926) | 1836 (1573 to 1984) |
+| Same, 300-slide or 300-page file, ms | 1708 | 3532 |
+| Total PSS after opening the large file, KB | 127,933 | 160,838 |
+| Download from Google Play, arm64-v8a, bytes | 750,660 | 1,016,579 |
+
+The small-file start is spread over two clusters (about 0.9 s and 1.8 s);
+the run before, on the same app code, gave a median of 1804 ms against
+1844 ms. Jank numbers are not useful on this emulator: both apps show
+nearly 90% janky frames without a GPU.
 
 ## Decisions made
 
@@ -55,5 +79,9 @@ None yet. Measurement starts with the reader page (step 3).
 - The core is compiled with `-O2 -ffp-contract=off` on every build type, on
   the phone and in the host checks, so slide numbers round as on the
   desktop.
+- Files over 64 MiB are refused on the phone (the desktop allows 512 MiB):
+  the file and the core's parts share one app heap.
+- The reader page is the desktop's, unchanged; the app adds one script and
+  one stylesheet as it serves `reader.html` (docs/ORIGIN.md).
 - JSON crosses JNI as UTF-8 bytes, never as Java strings, so the bytes are
   exactly the desktop core's.

@@ -1,0 +1,57 @@
+/* The Android host's additions to the desktop reader's stylesheet, loaded
+   after reader.css. The desktop's narrow-window rules already apply on a
+   phone; these change only what a touch screen needs. */
+
+/* Thumbnails: the desktop hides them below 760 px. On a phone they become
+   a strip under the slide, drawn smaller, that scrolls sideways. */
+@media (max-width: 760px) {
+  .reader {
+    flex-direction: column;
+  }
+
+  .thumbs {
+    display: block;
+    order: 2;
+    width: auto;
+    height: auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-top: 1px solid var(--border);
+    border-right: 0;
+    zoom: 0.6;
+  }
+
+  .thumb-list {
+    display: flex;
+    width: max-content;
+    padding: var(--space-2) var(--space-3);
+    gap: var(--space-2);
+  }
+
+  .thumb-button {
+    flex-direction: column;
+    align-items: center;
+    padding: var(--space-1);
+  }
+
+  .thumb-number {
+    width: auto;
+    text-align: center;
+  }
+
+  .stage {
+    padding: 12px;
+  }
+}
+
+/* Touch targets: at least 44 px high on a phone. */
+@media (pointer: coarse) {
+  .button,
+  .zoom-step,
+  .zoom-value,
+  .panel-button,
+  .icon-button,
+  .settings-choice {
+    min-height: 44px;
+  }
+}

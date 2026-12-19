@@ -1,5 +1,17 @@
 # Copied unchanged from github.com/abooodbah/leanslides at v0.2.0 (e88017b)
 # by scripts/update-core.sh. Check with: sha256sum -c <(grep -v '^#' third_party/desktop-files.sha256)
+3b646991d30055a93a4ecc499713d4347953a74a947ecab435ab72070cbdab0e  app/src/main/assets/reader/fonts/ibm-plex-sans-latin-400-normal.woff2
+0717336fb31fcdcde4b8deb3675bb4a0f7f6d484864afcd6751ac29975962203  app/src/main/assets/reader/fonts/ibm-plex-sans-latin-500-normal.woff2
+8960851d691c054ed38e259bdcf1a6190d157b4203ed5bb32c632a863fb8ec2f  app/src/main/assets/reader/fonts/ibm-plex-sans-latin-600-normal.woff2
+e279e4f8baa0d4634d98868092f2198ae0dcd9e142c935822c385b9843352a9b  app/src/main/assets/reader/fonts/ibm-plex-serif-latin-600-normal.woff2
+ddf67a938e6cd370a4af3b2f768d3356e0290ccf31d12ce7817cc267bb828965  app/src/main/assets/reader/geometry.js
+6be047f4e965b47561286ef5ac29caca8e897250cb7febedbd99d1c1c13ef480  app/src/main/assets/reader/i18n.js
+59b93bb8c1c66a364a50834021258ad05970f230b3c01943b2b88a5e2484be8a  app/src/main/assets/reader/icon.png
+4cb4a6c5912375a76ac0fd1aa3b1bcc49bbc90374819b741e5d866c59e50bb03  app/src/main/assets/reader/presets.json
+c2214846fa6727000dc2104e998a13b073a5919a24cc094c7955e74cb16bc854  app/src/main/assets/reader/reader.css
+e9d4f3ee9efb62a6302987a6114b0a6a3abd4e224b0d10be5bbde3cc96861758  app/src/main/assets/reader/reader.html
+64fc9cfa172f6c81633926c4eb8945b5882ffc49d6560764b25d61c47cb7a0b6  app/src/main/assets/reader/reader.js
+ac31aacbd1fb8b55c1d7c15b82588e45a22b2f4ba43e8079cfdcad74a1d394d0  app/src/main/assets/reader/render.js
 4efbcbab3004397a08d6862d317672b49ebc08c1172bb78e31443f855a2d0715  app/src/main/cpp/core/Cfb.cpp
 2a9b22f3ad3fd9a78ec84c83440662b24c7156d8fc0aacabaff02372f8db9381  app/src/main/cpp/core/Cfb.h
 de038953d10baa87aa9ac244c05eb3ee996a577e534a3488be95e18cb0c7e0ee  app/src/main/cpp/core/Color.cpp
@@ -31,6 +43,7 @@ b376fe5ef52df1a94f58c98272b28ca0187fdb05857068e40abe13c74a942996  app/src/main/c
 e6c51fbc9a765608bd214ea47d229d3bbd6b650036cdffc94b96b498c202495c  app/src/main/cpp/third_party/pugixml/pugiconfig.hpp
 bd94cd9ec6ac67c0723422640bb243eab4a7c2d9fd5584dab77305a50fa31ef4  app/src/main/cpp/third_party/pugixml/pugixml.cpp
 0b7c94701df3d50981ffafe57f177c77b940e347c6e5d01073e4161f61299212  app/src/main/cpp/third_party/pugixml/pugixml.hpp
+4525ca4dbb4ff912ab379fbdec0fb490c1d96338e05380d4fcafef554691b95c  app/src/main/cpp/windows/DeckUrl.h
 3ef60df3c515af727e662f356ee214d85836e249f6b9e44f4e950c436e70e9d5  fixtures/desktop/docs/images/screenshot-source/community-garden-plan.pptx
 0504c096954e163b5800cbc128a420365c15351df1b9797077bebc30559b5b4e  fixtures/desktop/docs/images/screenshot-source/make-demo-deck.py
 3deaaddf3e2617eaf36524a3a143f1422043a241d1aa1313cd6e66ccee68e147  fixtures/desktop/tests/hosts/fixtures/fallback.odp
@@ -42,3 +55,10 @@ b4f86a219cd344ae96015098c4fed073a5e4c2340d5cb74760a6f6706ab3ddec  native-tests/d
 3382a75211c15894a322559c7533755adc8a41ce579667b444d5f93f10dd5870  native-tests/desktop/ModelTests.cpp
 881a08e851d0f7878e3ba0c8b3e98a12ab5a3553f2d2422d8a7550647d43474e  native-tests/desktop/TestZip.cpp
 dcb10b37c9411f0b65e62674d8b6f4d98340e0f1e293aade9ee968fd4627c704  native-tests/desktop/TestZip.h
+83ee582efb87ff22e8981efcfe812eeb0864744cb50249df996885cce08a48f6  native-tests/desktop/hosts/HostLogicTests.cpp
+b4215915b3ccc55ecc0e0f6b2d85ecf457e97c19b8a8fd09fd2fa8b317dada87  native-tests/desktop/windows/ContextMenu.h
+e0a17345179383536694954887d89faf050a262b2c7913bbd68b4bd61f5cf5aa  native-tests/desktop/windows/EditorChoice.h
+cb2a8ef036ed8651801ed2d9d377c9c97da4af480b77e520df82f45cae4dccfb  native-tests/desktop/windows/HostJson.h
+30b583d12198358c129ed3b268a8bdb64fae093c5bdb8a3d226d438e0f0a5c5e  native-tests/desktop/windows/TestHooks.h
+ab144c1b2a529d874d7f2124ae9f2c1751a795c75f5394e6adf960692faca911  native-tests/desktop/windows/WebViewStart.h
+a1511eea18c06694ff91884c11ccd73f439d2276f139f1bf2760a5435ecba77b  third_party/desktop/THIRD_PARTY_NOTICES.md

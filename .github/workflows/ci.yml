@@ -170,3 +170,72 @@ jobs:
         run: |
           cat webview.txt 2>/dev/null || true
           python3 scripts/ci-summary.py app/build/outputs/androidTest-results
+
+  measure:
+    name: Measurements on the emulator (API 34)
+    # Release builds of this branch and of the comparison app named in
+    # scripts/build-comparison.sh, on one emulator, taking turns.
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Install JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Free disk space for the emulator
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift \
+            /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/lib/node_modules
+          for ndk in "$ANDROID_HOME"/ndk/*; do
+            [ "$(basename "$ndk")" = "28.2.13676358" ] || sudo rm -rf "$ndk"
+          done
+          df -h /
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Build this branch and the comparison app
+        run: |
+          ./gradlew --no-daemon -PdebugSignRelease :app:assembleRelease :app:bundleRelease :app:assembleDebugAndroidTest
+          mkdir -p measure
+          cp app/build/outputs/apk/release/app-release.apk measure/slides.apk
+          cp app/build/outputs/bundle/release/app-release.aab measure/slides.aab
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk measure/slides-fixtures.apk
+          scripts/build-comparison.sh measure | tee measure/refs.txt
+          curl -sSfL -o bundletool.jar https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+
+      - name: Measure
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: default
+          cores: 4
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          script: scripts/measure.sh measure > measure/measurements.md
+
+      - name: Summary
+        if: always()
+        run: |
+          cat measure/refs.txt measure/measurements.md 2>/dev/null | tee -a "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Upload measurements
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: measurements
+          path: measure/*.md

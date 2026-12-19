@@ -22,6 +22,9 @@ internal object NativeCore {
     /** Returns the picture's bytes with `type[0]` set, or null when the core refuses. */
     @JvmStatic external fun media(handle: Long, id: ByteArray, type: Array<ByteArray?>): ByteArray?
 
+    /** Answers a deck address for the deck shown as [tab]/[generation]; null is 404. */
+    @JvmStatic external fun serve(handle: Long, url: ByteArray, tab: Int, generation: Int, type: Array<ByteArray?>): ByteArray?
+
     @JvmStatic external fun close(handle: Long)
 
     @JvmStatic external fun normalizeLink(href: ByteArray): ByteArray?

@@ -21,6 +21,9 @@ class Deck private constructor(private var handle: Long) : Closeable {
 
     class Picture(val bytes: ByteArray, val contentType: String)
 
+    /** A deck address answered: status 200 with [body] of [contentType]. */
+    class Served(val body: ByteArray, val contentType: String)
+
     val slideCount: Int get() = withHandle { NativeCore.slideCount(it) }
 
     fun slide(index: Int): Slide = withHandle {
@@ -39,6 +42,17 @@ class Deck private constructor(private var handle: Long) : Closeable {
         val bytes = NativeCore.media(it, id, type)
         val contentType = type[0]
         if (bytes == null || contentType == null) null else Picture(bytes, contentType.toString(Charsets.UTF_8))
+    }
+
+    /**
+     * The answer to a deck address of the reader page, as the desktop host
+     * gives it, or null for 404 (see LeanSlidesJni.cpp, Serve).
+     */
+    fun serve(url: String, tab: Int, generation: Int): Served? = withHandle {
+        val type = arrayOfNulls<ByteArray>(1)
+        val body = NativeCore.serve(it, url.toByteArray(Charsets.UTF_8), tab, generation, type)
+        val contentType = type[0]
+        if (body == null || contentType == null) null else Served(body, contentType.toString(Charsets.UTF_8))
     }
 
     override fun close() {

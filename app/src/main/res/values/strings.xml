@@ -10,4 +10,18 @@
     <string name="empty_title">Read presentations without opening an editor.</string>
     <string name="empty_message">Open a .pptx file to read it here. LeanSlides never runs macros.</string>
     <string name="open_presentation">Open presentation</string>
+
+    <!-- Android only, in English in every language (listed in the pull
+         request). The desktop has no such cases: its limit is 512 MiB, it
+         reads files from disk, and WebView2 updates itself. -->
+    <string name="too_large">This file is larger than the 64 MB LeanSlides opens on a phone.</string>
+    <string name="out_of_memory">This phone does not have enough free memory to open this file.</string>
+    <string name="cannot_read">LeanSlides could not read this file. It may have been moved, or the app that shared it no longer gives access.</string>
+    <string name="untitled">Untitled presentation</string>
+    <string name="open_in_another_app">Open in another app</string>
+    <string name="no_other_app">No other app on this phone opens this file.</string>
+    <string name="no_file_picker">This phone has no app for choosing files.</string>
+    <string name="no_app_for_link">No app on this phone opens this link.</string>
+    <string name="webview_needed">LeanSlides needs Android System WebView %1$d or later to show presentations. This phone has %2$s. Update Android System WebView, then open LeanSlides again.</string>
+    <string name="webview_none">no WebView</string>
 </resources>

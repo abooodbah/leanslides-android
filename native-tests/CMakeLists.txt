@@ -47,3 +47,9 @@ target_link_libraries(golden-writer PRIVATE core)
 add_executable(damaged-files DamagedFiles.cpp desktop/TestZip.cpp)
 target_link_libraries(damaged-files PRIVATE core)
 target_include_directories(damaged-files PRIVATE desktop)
+
+# The desktop's host logic checks (deck addresses, links, settings, menus);
+# DeckUrl.h is the app's copy, the other headers are only needed here.
+add_executable(host_logic_tests desktop/hosts/HostLogicTests.cpp)
+target_include_directories(host_logic_tests PRIVATE desktop)
+target_link_libraries(host_logic_tests PRIVATE core)
