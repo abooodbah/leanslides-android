@@ -88,6 +88,11 @@ class LaunchTest {
                 Reader.waitFor(scenario, "!document.getElementById('statePane').hidden")
                 for (button in listOf("stateOpenButton", "openButton")) {
                     synchronized(asked) { asked.clear() }
+                    Reader.waitFor(
+                        scenario,
+                        "(function(){var e=document.getElementById('$button');var r=e.getBoundingClientRect();" +
+                            "return r.width>0&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===e})()",
+                    )
                     Reader.tap(scenario, "#$button")
                     instrumentation.waitForIdleSync()
                     val deadline = android.os.SystemClock.uptimeMillis() + 10_000
