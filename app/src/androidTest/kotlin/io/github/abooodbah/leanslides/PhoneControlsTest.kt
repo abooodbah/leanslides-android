@@ -21,9 +21,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The phone's own controls (docs/SPEC.md section 4): the menu, previous and
- * next buttons, Find's match buttons, pinch and double tap, landscape for a
- * show, rotation, and back.
+ * The phone's own controls (docs/SPEC.md section 4): the buttons in the two
+ * top rows, previous and next buttons, Find's match buttons, pinch and double
+ * tap, landscape for a show, rotation, and back.
  */
 @RunWith(AndroidJUnit4::class)
 class PhoneControlsTest {
@@ -48,61 +48,145 @@ class PhoneControlsTest {
                 "var r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'})()",
         ) == true
 
-    private fun menu(scenario: ActivityScenario<MainActivity>, action: String) {
-        Reader.js(scenario, "document.getElementById('androidMenuButton').click()")
-        Reader.waitFor(scenario, "!document.getElementById('androidMenu').hidden")
-        Reader.js(scenario, "document.querySelector('#androidMenu [data-action=$action]').click()")
-        Reader.waitFor(scenario, "document.getElementById('androidMenu').hidden")
+    /** Taps a top-bar button as a finger does, and waits for the page to take the tap. */
+    private fun press(scenario: ActivityScenario<MainActivity>, id: String) {
+        Reader.js(scenario, "document.getElementById('$id').click()")
     }
 
+    private fun name(scenario: ActivityScenario<MainActivity>, id: String): String =
+        Reader.js(
+            scenario,
+            "(function(){var e=document.getElementById('$id');return (e.getAttribute('aria-label')||e.textContent||'').trim()})()",
+        ) as String
+
     @Test
-    fun onAPhoneTheToolbarIsAMenu() {
+    fun onAPhoneTheTopBarIsTwoRowsOfButtons() {
         Reader.open(Reader.GARDEN).use { scenario ->
             Reader.waitForDeck(scenario)
-            assertTrue(visible(scenario, "androidMenuButton"))
-            assertTrue("the file name stays on a phone", visible(scenario, "fileName"))
-            for (id in listOf("notesButton", "presentButton", "settingsButton", "editorButton", "openButton", "zoomValue")) {
-                assertFalse("$id is in the menu instead", visible(scenario, id))
+            assertFalse("the three-dot menu is gone", visible(scenario, "androidMenuButton"))
+            assertEquals(0, Reader.count(scenario, "#androidMenu, #androidMenuButton"))
+            // The first row, as in LeanDoc: the name, the theme's dot, Settings, Open in another app, Open.
+            val first = listOf("fileName", "themeButton", "settingsButton", "editorButton", "openButton")
+            for (id in first) assertTrue("$id is on the first row", visible(scenario, id))
+            val rowOne = first.map { Page.box(scenario, "#$it")!! }
+            assertTrue("the first row is one row: ${rowOne.map { it.centreY }}", rowOne.all { Math.abs(it.centreY - rowOne[0].centreY) < 4 })
+            assertTrue("the name comes first, then the buttons from left to right", rowOne.zipWithNext().all { (a, b) -> a.left <= b.left })
+            // The second row: Find takes what is left, then Notes, Copy and Present.
+            val second = listOf("findInput", "notesButton", "androidCopyButton", "presentButton")
+            for (id in second) assertTrue("$id is on the second row", visible(scenario, id))
+            val rowTwo = second.map { Page.box(scenario, "#$it")!! }
+            assertTrue("the second row is one row: ${rowTwo.map { it.centreY }}", rowTwo.all { Math.abs(it.centreY - rowTwo[0].centreY) < 4 })
+            assertTrue("the second row is under the first", rowTwo[0].top >= rowOne.maxOf { it.bottom })
+            assertTrue("Find is widest", rowTwo[0].width > 2 * rowTwo.drop(1).maxOf { it.width })
+            for (id in listOf("zoomValue", "zoomIn", "zoomOut")) assertFalse("$id stays off a phone", visible(scenario, id))
+            // Same sizes, gaps and padding as LeanDoc 0.4.0.
+            assertEquals("6px", Page.style(scenario, ".topbar", "padding-top"))
+            assertEquals("12px", Page.style(scenario, ".topbar", "padding-left"))
+            assertEquals("6px", Page.style(scenario, ".topbar", "row-gap"))
+            assertEquals("4px", Page.style(scenario, ".phone-actions", "gap"))
+            assertEquals("4px", Page.style(scenario, ".toolbar", "gap"))
+            for (id in listOf("themeButton", "settingsButton", "editorButton", "notesButton", "androidCopyButton", "presentButton")) {
+                val box = Page.box(scenario, "#$id")!!
+                assertEquals("$id is 40 px wide", 40.0, box.width, 0.5)
+                assertEquals("$id is 40 px high", 40.0, box.height, 0.5)
             }
-            assertTrue(visible(scenario, "findInput"))
-            Reader.js(scenario, "document.getElementById('androidMenuButton').click()")
-            Reader.waitFor(scenario, "!document.getElementById('androidMenu').hidden")
-            val items = Reader.js(
-                scenario,
-                "Array.from(document.querySelectorAll('#androidMenu [role=menuitem]')).map(function(b){return b.textContent}).join('|')",
-            )
-            assertEquals("Notes|Present|Copy the slide's text|Open in another app|Open|Settings", items)
-            // A tap outside closes it.
-            Reader.js(scenario, "document.getElementById('stage').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))")
-            Reader.waitFor(scenario, "document.getElementById('androidMenu').hidden")
+            assertEquals("the theme shows its dot only", "none", Page.style(scenario, "#themeLabel", "display"))
+            assertEquals("1px", Page.style(scenario, "#editorButton", "border-top-width"))
+            assertEquals("1px", Page.style(scenario, "#openButton", "border-top-width"))
+            assertEquals("[]", Page.badControls(scenario, "#chrome", 40))
         }
     }
 
     @Test
-    fun theMenuDrivesTheReadersOwnButtons() {
+    fun everyTopBarButtonKeepsItsNameInEveryLanguage() {
         Reader.open(Reader.GARDEN).use { scenario ->
             Reader.waitForDeck(scenario)
-            menu(scenario, "notes")
+            val expected = mapOf(
+                "en" to mapOf("notesButton" to "Notes", "presentButton" to "Present", "androidCopyButton" to "Copy the slide's text",
+                    "settingsButton" to "Settings", "editorButton" to "Open in another app", "openButton" to "Open"),
+                "zh-CN" to mapOf("notesButton" to "备注", "presentButton" to "放映", "androidCopyButton" to "复制幻灯片文本",
+                    "settingsButton" to "设置", "openButton" to "打开"),
+                "ja" to mapOf("notesButton" to "ノート", "presentButton" to "スライドショー", "androidCopyButton" to "スライドのテキストをコピー",
+                    "settingsButton" to "設定", "openButton" to "開く"),
+            )
+            for ((language, names) in expected) {
+                Page.setLanguage(scenario, language)
+                for ((id, text) in names) {
+                    Reader.waitFor(scenario, "(document.getElementById('$id').getAttribute('aria-label')||document.getElementById('$id').textContent).trim() === ${org.json.JSONObject.quote(text)}")
+                }
+                assertTrue("a name for the theme button in $language", name(scenario, "themeButton").isNotEmpty())
+            }
+            Page.setLanguage(scenario, "en")
+        }
+    }
+
+    @Test
+    fun notesShowsAPressedStateWhileTheNotesAreOpen() {
+        Reader.open(Reader.GARDEN).use { scenario ->
+            Reader.waitForDeck(scenario)
+            assertEquals("false", Reader.js(scenario, "document.getElementById('notesButton').getAttribute('aria-pressed')"))
+            Reader.tap(scenario, "#notesButton")
             Reader.waitFor(scenario, "!document.getElementById('notesPanel').hidden")
-            menu(scenario, "settings")
+            assertEquals("true", Reader.js(scenario, "document.getElementById('notesButton').getAttribute('aria-pressed')"))
+            val tokens = Page.resolved(scenario, "background-color", "var(--surface-muted)")
+            assertEquals("a pressed button has the muted surface", tokens, Page.style(scenario, "#notesButton", "background-color"))
+            Reader.tap(scenario, "#notesButton")
+            Reader.waitFor(scenario, "document.getElementById('notesPanel').hidden")
+            assertEquals("false", Reader.js(scenario, "document.getElementById('notesButton').getAttribute('aria-pressed')"))
+        }
+    }
+
+    @Test
+    fun theButtonsDriveTheReadersOwnActions() {
+        Reader.open(Reader.GARDEN).use { scenario ->
+            Reader.waitForDeck(scenario)
+            Reader.tap(scenario, "#notesButton")
+            Reader.waitFor(scenario, "!document.getElementById('notesPanel').hidden")
+            Reader.tap(scenario, "#settingsButton")
             Reader.waitFor(scenario, "!document.getElementById('settingsPanel').hidden")
-            Reader.js(scenario, "document.getElementById('settingsClose').click()")
-            Reader.waitFor(scenario, "!document.getElementById('findInput').disabled")
+            Reader.tap(scenario, "#settingsClose")
+            Reader.waitFor(scenario, "document.getElementById('settingsPanel').hidden")
+            // The theme button cycles the theme, as the desktop's does.
+            val before = Reader.js(scenario, "document.getElementById('themeSwatch').dataset.swatch")
+            Reader.tap(scenario, "#themeButton")
+            Reader.waitFor(scenario, "document.getElementById('themeSwatch').dataset.swatch !== ${org.json.JSONObject.quote(before as String)}")
             // Copying needs the person's own tap, as a finger gives it.
-            Reader.js(scenario, "document.getElementById('androidMenuButton').click()")
-            Reader.waitFor(scenario, "!document.getElementById('androidMenu').hidden")
-            Reader.tap(scenario, "#androidMenu [data-action=copy]")
+            Reader.tap(scenario, "#androidCopyButton")
             Reader.waitFor(scenario, "document.getElementById('statusToast').textContent === 'Slide text copied.'")
             var copied: String? = null
             scenario.onActivity { copied = it.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.toString() }
             assertEquals("Maple Street community garden\nSpring planting plan and budget", copied)
-            menu(scenario, "present")
+            Reader.tap(scenario, "#presentButton")
             Reader.waitFor(scenario, "document.documentElement.hasAttribute('data-presenting')")
         }
     }
 
     @Test
-    fun theMenuOpensTheFileInAnotherApp() {
+    fun theOpenButtonAsksTheSystemPicker() {
+        val asked = CopyOnWriteArrayList<Intent>()
+        val monitor = object : Instrumentation.ActivityMonitor() {
+            override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult? {
+                if (intent.action != Intent.ACTION_OPEN_DOCUMENT) return null
+                asked += intent
+                return Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null)
+            }
+        }
+        Reader.instrumentation.addMonitor(monitor)
+        try {
+            Reader.open(Reader.GARDEN).use { scenario ->
+                Reader.waitForDeck(scenario)
+                Reader.tap(scenario, "#openButton")
+                val deadline = SystemClock.uptimeMillis() + 10_000
+                while (asked.isEmpty() && SystemClock.uptimeMillis() < deadline) SystemClock.sleep(100)
+                assertEquals(1, asked.size)
+            }
+        } finally {
+            Reader.instrumentation.removeMonitor(monitor)
+        }
+    }
+
+    @Test
+    fun theOtherAppButtonOffersTheFileToOtherApps() {
         val offered = CopyOnWriteArrayList<Intent>()
         val monitor = object : Instrumentation.ActivityMonitor() {
             override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult? {
@@ -115,13 +199,50 @@ class PhoneControlsTest {
         try {
             Reader.open(Reader.GARDEN).use { scenario ->
                 Reader.waitForDeck(scenario)
-                menu(scenario, "editor")
+                Reader.tap(scenario, "#editorButton")
                 val deadline = SystemClock.uptimeMillis() + 10_000
                 while (offered.isEmpty() && SystemClock.uptimeMillis() < deadline) SystemClock.sleep(100)
                 assertEquals(1, offered.size)
             }
         } finally {
             Reader.instrumentation.removeMonitor(monitor)
+        }
+    }
+
+    @Test
+    fun findWithTextKeepsItsMatchButtonsInViewAndTheIconButtonsGiveWay() {
+        Reader.open(Reader.GARDEN).use { scenario ->
+            Reader.waitForDeck(scenario)
+            Reader.waitFor(scenario, "!document.getElementById('findInput').disabled")
+            for (dp in listOf(411, 320)) {
+                Page.narrow(scenario, dp)
+                for (id in listOf("notesButton", "androidCopyButton", "presentButton")) assertTrue("$id at $dp dp", visible(scenario, id))
+                Reader.js(
+                    scenario,
+                    "(function(){var i=document.getElementById('findInput');i.value='the';i.dispatchEvent(new Event('input',{bubbles:true}))})()",
+                )
+                Reader.waitFor(scenario, "/^1 of [0-9]+$/.test(document.getElementById('findCount').textContent)")
+                val width = Page.width(scenario)
+                for (id in listOf("findInput", "findCount", "androidFindPrevious", "androidFindNext")) {
+                    val box = Page.box(scenario, "#$id")
+                    assertTrue("$id is drawn at $dp dp with text in Find", box != null)
+                    assertTrue("$id is inside the page at $dp dp: $box", box!!.left >= 0 && box.right <= width + 0.5)
+                }
+                val count = Page.box(scenario, "#findCount")!!
+                val next = Page.box(scenario, "#androidFindNext")!!
+                val previous = Page.box(scenario, "#androidFindPrevious")!!
+                assertFalse("the count and the match buttons do not overlap", count.overlaps(next) || count.overlaps(previous) || previous.overlaps(next))
+                assertTrue("the match buttons are 40 px or more", previous.width >= 39.5 && next.width >= 39.5 && next.height >= 39.5)
+                for (id in listOf("notesButton", "androidCopyButton", "presentButton")) {
+                    assertFalse("$id gives way while Find has text at $dp dp", visible(scenario, id))
+                }
+                // Clearing Find, by the reader's own Escape, brings them back.
+                Reader.js(scenario, "document.getElementById('findInput').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))")
+                Reader.waitFor(scenario, "document.getElementById('findInput').value === ''")
+                for (id in listOf("notesButton", "androidCopyButton", "presentButton")) {
+                    Reader.waitFor(scenario, "document.getElementById('$id').getBoundingClientRect().width > 0")
+                }
+            }
         }
     }
 
@@ -200,7 +321,7 @@ class PhoneControlsTest {
     fun aShowTurnsThePhoneToLandscapeUntilItEnds() {
         Reader.open(Reader.GARDEN).use { scenario ->
             Reader.waitForDeck(scenario)
-            menu(scenario, "present")
+            press(scenario, "presentButton")
             Reader.waitFor(scenario, "document.documentElement.hasAttribute('data-presenting')")
             scenario.onActivity { assertEquals(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, it.requestedOrientation) }
             Reader.readyForInput(scenario)
@@ -228,20 +349,20 @@ class PhoneControlsTest {
     }
 
     @Test
-    fun backClosesTheSettingsBeforeLeaving() {
+    fun backClosesTheSettingsAndTheSlidesSheetBeforeLeaving() {
         Reader.open(Reader.GARDEN).use { scenario ->
             Reader.waitForDeck(scenario)
-            menu(scenario, "settings")
+            press(scenario, "settingsButton")
             Reader.waitFor(scenario, "!document.getElementById('settingsPanel').hidden")
             Reader.readyForInput(scenario)
             Reader.instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             Reader.waitFor(scenario, "document.getElementById('settingsPanel').hidden")
             scenario.onActivity { assertFalse(it.isFinishing) }
-            Reader.js(scenario, "document.getElementById('androidMenuButton').click()")
-            Reader.waitFor(scenario, "!document.getElementById('androidMenu').hidden")
+            Reader.tap(scenario, "#slidesButton")
+            Reader.waitFor(scenario, "!document.getElementById('slidesSheet').hidden")
             Reader.readyForInput(scenario)
             Reader.instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
-            Reader.waitFor(scenario, "document.getElementById('androidMenu').hidden")
+            Reader.waitFor(scenario, "document.getElementById('slidesSheet').hidden")
             scenario.onActivity { assertFalse(it.isFinishing) }
         }
     }

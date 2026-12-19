@@ -42,21 +42,17 @@ class ReaderTest {
     }
 
     @Test
-    fun thumbnailsAreAStripUnderTheSlideThatScrollsSideways() {
+    fun thumbnailsAreInTheSlidesSheetAndATapGoesToTheSlide() {
         Reader.open(Reader.LONG).use { scenario ->
             Reader.waitForDeck(scenario)
             assertEquals(300, Reader.count(scenario, "#thumbList > li"))
-            val strip = Reader.js(
-                scenario,
-                "(function(){var t=document.getElementById('thumbs'),s=document.getElementById('stage');" +
-                    "var a=t.getBoundingClientRect(),b=s.getBoundingClientRect();" +
-                    "return {visible: a.height > 0, below: a.top >= b.bottom - 1, sideways: t.scrollWidth > t.clientWidth}})()",
-            ) as org.json.JSONObject
-            assertEquals(true, strip.getBoolean("visible"))
-            assertEquals(true, strip.getBoolean("below"))
-            assertEquals(true, strip.getBoolean("sideways"))
-            Reader.js(scenario, "document.querySelector('#thumbList > li:nth-child(5) button').click()")
+            assertEquals("the strip under the slide is gone", false, Page.shown(scenario, "#thumbs"))
+            Reader.tap(scenario, "#slidesButton")
+            Reader.waitFor(scenario, "!document.getElementById('slidesSheet').hidden")
+            Reader.waitFor(scenario, "document.querySelector('#thumbList > li:nth-child(5) .slide')")
+            Reader.tap(scenario, "#thumbList > li:nth-child(5) button")
             Reader.waitFor(scenario, "document.getElementById('slideCounter').textContent === 'Slide 5 of 300'")
+            Reader.waitFor(scenario, "document.getElementById('slidesSheet').hidden")
         }
     }
 
