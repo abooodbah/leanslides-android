@@ -33,26 +33,27 @@ request outside the app, so nothing a presentation links to is fetched.
 
 Release builds on the CI emulator (API 34, x86_64, WebView 113, no GPU),
 next to LeanDoc Android 0.4.0 built from its tag, taking turns, with the
-order flipped every round (`scripts/measure.sh`). These are emulator numbers,
-not phone numbers. Run:
-https://github.com/abooodbah/leanslides-android/actions/runs/50460004128
+order flipped every round (`scripts/measure.sh`). These are emulator
+numbers, not phone numbers. Two runs on the same app code, because the
+runner itself moves the times a lot:
+https://github.com/abooodbah/leanslides-android/actions/runs/50466606462 and
+https://github.com/abooodbah/leanslides-android/actions/runs/50472310887
 
-| | LeanSlides | LeanDoc Android 0.4.0 |
+| Median | LeanSlides | LeanDoc Android 0.4.0 |
 | --- | ---: | ---: |
-| Cold start to first slide or page drawn, small file, ms (median) | 1103 | 1836 |
-| Same, 300-slide or 300-page file, ms (median) | 1708 | 3532 |
-| Total PSS after opening the large file, KB | 127,933 | 160,838 |
-| Download from Google Play, arm64-v8a, bytes | 750,660 | 1,016,579 |
-| Download from Google Play, armeabi-v7a, bytes | 567,634 | 826,945 |
-| Download from Google Play, x86_64, bytes | 773,761 | 1,046,296 |
+| Cold start to first slide or page drawn, small file, ms | 2330 and 1283 | 2580 and 1472 |
+| Same, 300-slide or 300-page file, ms | 2289 and 1605 | 4893 and 3152 |
+| Total PSS after opening the large file, KB | 126,830 and 127,915 | 158,020 and 159,945 |
+| Download from Google Play, arm64-v8a, bytes | 757,004 | 1,016,579 |
+| Download from Google Play, armeabi-v7a, bytes | 573,978 | 826,945 |
+| Download from Google Play, x86_64, bytes | 780,105 | 1,046,296 |
 
-The small-file start is spread over two clusters, about 0.9 s and 1.8 s; a
-second run on the same app code gave 1804 ms against 1844 ms. The download
-sizes are the split APKs `bundletool` makes from the bundle for one device
-(API 34, 420 dpi, English), added up. Jank is not
-shown: without a GPU both apps drop most frames on this emulator, so the
-number says nothing about a phone. Start time on a real phone has not been
-measured.
+Each start time is the median of 18 cold starts per app (6 rounds of 3);
+the large file and memory are the median of 4. The download sizes are the
+split APKs `bundletool` makes from the bundle for one device (API 34, 420
+dpi, English), added up. Jank is not shown: without a GPU both apps drop
+most frames on this emulator, so the number says nothing about a phone.
+Start time on a real phone has not been measured.
 
 ## Building
 

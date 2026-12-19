@@ -36,20 +36,42 @@ file comes from.
   desktop's DeckUrl.h; Open with, Share and the Open button; 64 MB limit;
   the measure job next to LeanDoc Android 0.4.0.
 
+- Step 4, pull request #4, merged as bacd0dd. The phone menu, previous and
+  next buttons, Find's match buttons, pinch and double tap, landscape
+  shows, back that closes what is open first, Open in another app, the
+  version in the settings and the System language word. 32 JVM tests; 53
+  instrumented tests (API 34: 52 passed, 1 skipped; API 26: 16 passed, 37
+  skipped for WebView 69). 14 emulator mutations and 1 JVM mutation, all
+  killed.
+
 ## In progress
 
-Step 4, `slides/phone`, pull request #4: presenting, Find, copy, Open in
-another app, themes, languages and the settings sheet with the version.
+Step 5, `slides/store`, pull request #5: the Google Play listing in
+`store/` and `fastlane/`, the closed-test plan, screenshots from the CI
+emulator, the site in `site/` and the measured numbers in the README.
 
 ## Remaining
 
-Steps 5 and 6.
+Step 6: version 0.1.0, release notes, changelog, the tag and release
+commands here, and the README and site download change in its own open pull
+request.
 
 ## Known gaps
 
 - The branch `slides/mutation-check` (used for two CI mutation runs in step
   1) is still on GitHub; deleting it from here was refused.
 - Merge commits made through the API have GitHub as committer.
+- Find marks matches with the CSS Custom Highlight API (WebView 105). On
+  WebView 88 to 104 it moves to each match without marking it.
+- Every reader test is skipped on the API 26 emulator (WebView 69).
+- On the CI emulator an injected gesture sometimes never reaches the page.
+  The test helpers check the page's own record of input and send a gesture
+  again, at most three times, only when the page saw none of it.
+- Not yet tried on a real phone: start time, gestures, TalkBack, a tablet,
+  opening from Files, Gmail and Drive, and a native reader for the Chinese
+  and Japanese.
+- GitHub Pages is not turned on for this repository; the site deploys only
+  when the Pages workflow is run by hand after that.
 
 ## Measured numbers
 
@@ -71,6 +93,14 @@ the run before, on the same app code, gave a median of 1804 ms against
 1844 ms. Jank numbers are not useful on this emulator: both apps show
 nearly 90% janky frames without a GPU.
 
+Step 4, two runs on the same app code, because the runner moves the times
+(runs 50466606462 and 50472310887). Medians, LeanSlides against LeanDoc
+Android 0.4.0: small file drawn 2330 against 2580 ms and 1283 against
+1472 ms; 300-slide file 2289 against 4893 ms and 1605 against 3152 ms;
+total PSS 126,830 against 158,020 KB and 127,915 against 159,945 KB;
+download 757,004 (arm64-v8a), 573,978 (armeabi-v7a) and 780,105 (x86_64)
+bytes against 1,016,579, 826,945 and 1,046,296.
+
 ## Decisions made
 
 - Branches start with `slides/`.
@@ -88,3 +118,9 @@ nearly 90% janky frames without a GPU.
   one stylesheet as it serves `reader.html` (docs/ORIGIN.md).
 - JSON crosses JNI as UTF-8 bytes, never as Java strings, so the bytes are
   exactly the desktop core's.
+- Every phone control drives the desktop page's own button or keyboard
+  shortcut; the reader code is not changed.
+- Back goes to the page only while it has something open
+  (`OnBackInvokedCallback` on API 33 and later).
+- Until a release exists, the site and README offer nothing to install
+  (`RELEASED = false` in `site/validate.mjs`).
