@@ -2,6 +2,8 @@ package io.github.abooodbah.leanslides
 
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -57,6 +59,27 @@ class RepositoryTextTest {
             .filter { skeletonName.containsMatchIn(it.readText()) || skeletonName.containsMatchIn(relative(it)) }
             .map(::relative)
         assertEquals(emptyList<String>(), found)
+    }
+
+    /**
+     * The notes beside miniz and pugixml say which library they are built
+     * into. They are this app's own files, not desktop copies, so a core
+     * update must neither replace nor delete them.
+     */
+    @Test
+    fun theVendorNotesNameThisAppsLibrary() {
+        val cmake = File(root, "app/src/main/cpp/CMakeLists.txt").readText()
+        val library = Regex("""add_library\((\w+) SHARED""").find(cmake)!!.groupValues[1]
+        assertEquals("leanslides", library)
+        val notes = listOf("miniz", "pugixml").map { "app/src/main/cpp/third_party/$it/README.md" }
+        for (path in notes) {
+            val text = File(root, path).readText()
+            assertTrue("$path names the `$library` library", text.contains("into `$library`"))
+            assertFalse("$path is this app's own file", path in copiedFromDesktop)
+        }
+        val update = File(root, "scripts/update-core.sh").readText()
+        assertFalse("update-core.sh copies a vendor README", Regex("""third_party/\w+/README\.md:""").containsMatchIn(update))
+        assertFalse("update-core.sh deletes the vendor READMEs", update.contains("\"\$here/app/src/main/cpp/third_party\""))
     }
 
     @Test
