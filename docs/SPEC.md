@@ -1,0 +1,139 @@
+# LeanSlides for Android: what it does on a phone
+
+LeanSlides for Android is a read-only viewer for PowerPoint files. It is the
+Android version of desktop LeanSlides 0.2.0 and works like the other Android
+Lean apps (LeanMark, LeanDoc, LeanRows). These are the decisions made before
+the code. A change to one of them changes this file first.
+
+## 1. Stack
+
+- Kotlin, classic Views, the system WebView, and the desktop's C++ core built
+  with the NDK for `arm64-v8a`, `armeabi-v7a` and `x86_64`. No Compose, no
+  AndroidX at run time, no other libraries.
+- The reader page is the desktop's `assets/` (`reader.html`, `reader.css`,
+  `reader.js`, `render.js`, `geometry.js`, `i18n.js`, `presets.json` and the
+  fonts), unchanged, plus two Android files: `android-host.js` (the bridge
+  and the phone controls) and `android.css` (the phone layout).
+- The core is the desktop's `src/core/`, unchanged. The JNI layer only moves
+  bytes across.
+
+## 2. What it opens
+
+- `.pptx`, `.ppsx`, `.potx`, `.pptm`, `.ppsm` and `.potm`. Macros, OLE
+  objects and ActiveX controls are never run; the core never loads them.
+- Intent filters for the six MIME types, the macro types both as registered
+  (`macroEnabled`) and in lower case, because filters compare types exactly.
+- `application/octet-stream` and `application/zip` are matched by the six
+  extensions, as LeanDoc Android does for its types. The Open button's picker
+  offers the six types, `.ppt`, `.odp` and generic binary data.
+- The core decides by content what a file is, never by its name. A
+  presentation with a wrong name opens; a Word file named `.pptx` gets the
+  desktop's "not a presentation" message.
+- A legacy `.ppt`, an `.odp`, an encrypted file, a damaged file or a file over
+  the size limit gets the desktop's plain message on the reader page, not a
+  crash.
+- Size limit: 64 MB, as LeanDoc Android. The core keeps the file's bytes for
+  the life of the deck, in one app heap. The desktop's limit is 512 MiB; its
+  message names that number, so the app sends its own code and an
+  Android-only sentence.
+
+## 3. Host contract
+
+The app answers the same addresses as the desktop's Windows host
+(`docs/HOST.md`, `src/windows/DeckUrl.h`):
+
+- The page and its files come from `https://app.leanslides.invalid/`, answered
+  in `shouldInterceptRequest`. Nothing comes from disk or the network.
+- `/deck/<tab>/<generation>/index.json`, `details.json`, `slide/<n>.json`
+  and `media?id=<id>`. The tab is always 1 (one deck at a time). The
+  generation grows with every file opened. An address for an older
+  generation, a slide past the end, or a picture no built slide names gets
+  404, as on the desktop. Every other request, local or remote, is refused.
+- Pictures only as PNG, JPEG, GIF or BMP, after the core has checked their
+  signature (`IsServableMediaType`).
+- Messages: the page posts the desktop's messages (`ready`, `rendered`,
+  `renderFailed`, `open`, `openInEditor`, `link`, `setTheme`,
+  `setLanguage`, `present`, `reload`); tab and recent-file messages are
+  ignored. The app sends `host`, `theme`, `empty`, `status`, `document`,
+  `fallback` and `presenting`.
+- Links go to another app only after the core's `NormalizeExternalLink`
+  accepts them (http, https with a host, mailto), after the page's own
+  confirmation dialog, through Android's chooser.
+
+## 4. On a phone
+
+- **One slide at a time**, fitted to the screen width. Swipe left or right,
+  or the on-screen previous and next buttons, to move. Pinch to zoom; a
+  double tap fits the slide again. While zoomed, a swipe moves the slide
+  instead of changing it. Rotation keeps the current slide (the activity
+  handles the change itself; the page stays).
+- **Thumbnails** in a strip under the slide, drawn only as they come into
+  view and dropped when far away, by the desktop's own code. Tap one to go to
+  it.
+- **Present**: full screen in landscape with the system bars hidden. A tap or
+  a swipe moves on; back ends it and the phone returns to how it was. Slides
+  hidden in the show are passed over, as on the desktop.
+- **Speaker notes** under the slide, shown or hidden from the menu.
+- **Find** in every slide and its notes, with next and previous match
+  buttons, using the desktop's search over `details.json`.
+- **Copy** the slide's text from the menu.
+- **Open in another app** hands the file to another viewer or editor through
+  the system chooser, with a read grant, never to LeanSlides itself.
+- The menu holds Notes, Present, Copy slide text, Open in another app, Open
+  and Settings. Each item drives the desktop's own button or keyboard
+  shortcut, so the reader code stays the desktop's.
+- **Settings sheet**: the five themes (System, Light, Dark, Dim, Dusk), the
+  Language choice (System, English, 简体中文, 日本語) and the app's version.
+  The desktop's keyboard shortcut list is hidden on a phone.
+- Back closes an open sheet or dialog first, then ends a show, then leaves
+  the app.
+
+Skipped, as LeanDoc Android skips them: tabs, keyboard shortcuts as a
+documented feature (a hardware keyboard still works, as on the desktop),
+drag and drop, and the recent-files list (LeanDoc Android has none; the page
+gets an empty list).
+
+## 5. Languages and themes
+
+- English, Simplified Chinese (`values-zh-rCN`; `zh-SG` and `zh-Hans` fall
+  back to it) and Japanese (`values-ja`). Every Chinese and Japanese string
+  is taken from desktop LeanSlides v0.2.0 (`assets/i18n.js`). Strings only the
+  Android app has stay in English and are listed in each pull request.
+- "System" follows the language Android picks for the app, not the page's
+  first browser language, so the app's own strings and the page agree (a
+  phone set to French then Japanese shows Japanese in both).
+- Themes and their colours are the desktop's; the window and system bars take
+  the reader's surface colour.
+
+## 6. Safety and privacy
+
+- No `INTERNET` permission, no storage permission, no analytics, crash
+  reporting or ads. The app reads a file with the grant of the intent that
+  brought it and never writes to it.
+- WebView: JavaScript on for the app's own page only; no file or content
+  access; no DOM storage; Safe Browsing and metrics off; no new windows.
+- Every request the page makes outside the app's own origin is refused.
+  `network.pptm` (generated by the desktop's script) proves that its linked
+  picture, picture fill, external picture, video, OLE object, background and
+  hyperlinks fetch nothing and show labelled boxes.
+
+## 7. Staying lean
+
+- Only what is on screen is built: the current slide, its two neighbours
+  fetched ahead, and the thumbnails in view, as on the desktop.
+- Aims, measured on the CI emulator against LeanDoc Android 0.4.0 with a
+  document of similar size: start no slower, and an APK of at most 5 MB per
+  ABI.
+- The oldest WebView supported is 88. The desktop page uses CSS `inset`
+  (87) and `:where` (88) and `Element.replaceChildren` (86). An older
+  WebView gets a plain message asking for an update, as in LeanDoc Android.
+
+## 8. Proof
+
+- The core built for Android writes byte-identical index, details and slide
+  JSON to the desktop core at v0.2.0 for every committed fixture. CI runs it
+  on the x86_64 emulator; arm64 needs a real phone (the core is compiled with
+  `-ffp-contract=off` so arm64 does not fuse multiply and add where x86_64
+  does not).
+- The desktop's core, model and host logic tests run on the shipped copy of
+  the core on the CI host, with a large set of damaged files.

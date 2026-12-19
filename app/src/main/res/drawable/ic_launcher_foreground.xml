@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- site/assets/leanslides-icon.svg from desktop LeanSlides v0.2.0, without
+     its dark square, scaled into the adaptive icon safe zone: a landscape
+     slide with a blue title bar and two text lines, on a small stand. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <group
+        android:pivotX="128"
+        android:pivotY="128"
+        android:scaleX="0.62"
+        android:scaleY="0.62">
+        <path android:fillColor="#DEDAD2" android:pathData="M125,176h6a4,4 0 0 1 4,4v22a4,4 0 0 1 -4,4h-6a4,4 0 0 1 -4,-4v-22a4,4 0 0 1 4,-4z" />
+        <path android:fillColor="#DEDAD2" android:pathData="M98,200h60a6,6 0 0 1 0,12h-60a6,6 0 0 1 0,-12z" />
+        <path android:fillColor="#F9F8F5" android:pathData="M46,58h164a10,10 0 0 1 10,10v102a10,10 0 0 1 -10,10h-164a10,10 0 0 1 -10,-10v-102a10,10 0 0 1 10,-10z" />
+        <path android:fillColor="#2554D6" android:pathData="M67,84h72a7,7 0 0 1 0,14h-72a7,7 0 0 1 0,-14z" />
+        <path android:fillColor="#1C1B19" android:pathData="M65.5,116h125a5.5,5.5 0 0 1 0,11h-125a5.5,5.5 0 0 1 0,-11z" />
+        <path android:fillColor="#1C1B19" android:pathData="M65.5,142h93a5.5,5.5 0 0 1 0,11h-93a5.5,5.5 0 0 1 0,-11z" />
+    </group>
+</vector>

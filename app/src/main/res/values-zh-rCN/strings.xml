@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Desktop LeanSlides v0.2.0, assets/i18n.js, the same keys as values/. -->
+<resources>
+    <string name="empty_title">无需打开编辑器即可阅读演示文稿。</string>
+    <string name="empty_message">打开 .pptx 文件即可在此阅读。LeanSlides 从不运行宏。</string>
+    <string name="open_presentation">打开演示文稿</string>
+</resources>

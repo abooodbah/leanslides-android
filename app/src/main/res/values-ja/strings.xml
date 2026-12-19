@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Desktop LeanSlides v0.2.0, assets/i18n.js, the same keys as values/. -->
+<resources>
+    <string name="empty_title">エディターを開かずにプレゼンテーションを読めます。</string>
+    <string name="empty_message">.pptx ファイルを開くと、ここで読めます。LeanSlides がマクロを実行することはありません。</string>
+    <string name="open_presentation">プレゼンテーションを開く</string>
+</resources>
