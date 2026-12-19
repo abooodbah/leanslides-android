@@ -1,6 +1,7 @@
 package io.github.abooodbah.leanslides
 
 import android.content.Intent
+import android.net.Uri
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
@@ -36,6 +37,22 @@ class OpenWithTest {
         ActivityScenario.launch<MainActivity>(intent).use { scenario ->
             Reader.waitForDeck(scenario)
             assertEquals("smoke.pptx", Reader.text(scenario, "#fileName"))
+        }
+    }
+
+    /**
+     * Only content:// URIs carry the sending app's grant. A file path would be
+     * read with LeanSlides' own access, so it is refused, even when it names
+     * the app's own files (the intent filters already admit content:// only;
+     * this is an explicit intent, which skips them).
+     */
+    @Test
+    fun aFilePathIsNotReadWithTheAppsOwnAccess() {
+        Reader.assumeReader()
+        val own = Uri.parse("file://" + Reader.context.applicationInfo.sourceDir)
+        ActivityScenario.launch<MainActivity>(Reader.viewIntent(own)).use { scenario ->
+            Reader.waitForFallback(scenario)
+            assertEquals(Reader.context.getString(R.string.cannot_read), Reader.text(scenario, "#stateMessage"))
         }
     }
 

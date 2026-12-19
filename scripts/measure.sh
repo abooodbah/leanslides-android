@@ -198,7 +198,7 @@ done
 webview=$(adb shell dumpsys webviewupdate | tr -d '\r' | grep -m 1 -i "current webview package" || true)
 echo "### Measurements on the emulator"
 echo
-echo "Emulator: API $(adb shell getprop ro.build.version.sdk | tr -d '\r'), $(adb shell getprop ro.product.cpu.abi | tr -d '\r'), ${webview# *}."
+echo "Emulator: API $(adb shell getprop ro.build.version.sdk | tr -d '\r'), $(adb shell getprop ro.product.cpu.abi | tr -d '\r'), WebView $(sed -E 's/.*\(([^)]*)\)[^(]*$/\1/' <<<"$webview")."
 echo "Release builds, signed with the debug key. Medians, with the range in brackets."
 echo "Cold starts: $ROUNDS rounds of $STARTS_PER_ROUND per app after one warm-up start; order flips every round."
 echo
