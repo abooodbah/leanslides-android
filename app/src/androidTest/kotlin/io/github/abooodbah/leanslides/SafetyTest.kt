@@ -1,6 +1,5 @@
 package io.github.abooodbah.leanslides
 
-import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -48,9 +47,11 @@ class SafetyTest {
             val deck = Reader.js(scenario, "(function(){var d=document.querySelector('#stage .slide');return 1})()")
             assertEquals(1, (deck as Number).toInt())
             val base = HostMessages.deckUrl(1)
-            assertEquals("200|application/json; charset=utf-8|nosniff|no-store", Reader.fetch(scenario, "${base}index.json"))
-            assertEquals("200|application/json; charset=utf-8|nosniff|no-store", Reader.fetch(scenario, "${base}slide/2.json"))
-            assertEquals("200|application/json; charset=utf-8|nosniff|no-store", Reader.fetch(scenario, "${base}details.json"))
+            // The page sees the type without its charset: WebView keeps the
+            // charset apart (WebResourceResponse's encoding) and decodes with it.
+            assertEquals("200|application/json|nosniff|no-store", Reader.fetch(scenario, "${base}index.json"))
+            assertEquals("200|application/json|nosniff|no-store", Reader.fetch(scenario, "${base}slide/2.json"))
+            assertEquals("200|application/json|nosniff|no-store", Reader.fetch(scenario, "${base}details.json"))
             assertEquals("200|image/png|nosniff|no-store", Reader.fetch(scenario, "${base}media?id=ppt%2Fmedia%2Fimage1.png"))
             for (refused in listOf(
                 "${base}slide/3.json", // past the end
@@ -72,9 +73,12 @@ class SafetyTest {
             Reader.waitForDeck(scenario)
             assertEquals("200", Reader.fetch(scenario, "$origin/reader.js").substringBefore('|'))
             assertEquals("200", Reader.fetch(scenario, "$origin/fonts/ibm-plex-sans-latin-400-normal.woff2").substringBefore('|'))
+            // An address with a NUL in it is never served. On API 34 the
+            // page's fetch fails outright rather than getting 404.
+            val nul = Reader.fetch(scenario, "$origin/reader.js%00.png")
+            assertTrue(nul, nul == "error" || nul.startsWith("404|"))
             for (refused in listOf(
                 "$origin/%2e%2e/AndroidManifest.xml",
-                "$origin/reader.js%00.png",
                 "$origin/README.md",
                 "$origin/fonts/",
                 "$origin/android/android-host.js",
@@ -91,8 +95,9 @@ class SafetyTest {
     fun anOlderDecksAddressesStopAnsweringWhenAnotherOpens() {
         Reader.open(Reader.SMOKE).use { scenario ->
             Reader.waitForDeck(scenario)
+            // What Android does when Open with reaches the app while it is on top.
             scenario.onActivity {
-                it.startActivity(Reader.viewIntent(FixtureProvider.uri(Reader.GARDEN)).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                Reader.instrumentation.callActivityOnNewIntent(it, Reader.viewIntent(FixtureProvider.uri(Reader.GARDEN)))
             }
             Reader.waitFor(scenario, "document.getElementById('fileName').textContent === 'community-garden-plan.pptx'")
             Reader.waitForDeck(scenario)
