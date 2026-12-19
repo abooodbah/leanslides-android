@@ -1,0 +1,153 @@
+package io.github.abooodbah.leanslides
+
+import android.content.Intent
+import android.net.Uri
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.webkit.WebView
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import org.json.JSONObject
+import org.json.JSONTokener
+import org.junit.Assert.fail
+import org.junit.Assume.assumeTrue
+
+/** Helpers for driving the reader page from instrumented tests. */
+object Reader {
+    val instrumentation = InstrumentationRegistry.getInstrumentation()!!
+    val context = instrumentation.targetContext!!
+
+    const val PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+    const val SMOKE = "desktop/tests/hosts/fixtures/smoke.pptx"
+    const val NETWORK = "desktop/tests/hosts/fixtures/network.pptm"
+    const val GARDEN = "desktop/docs/images/screenshot-source/community-garden-plan.pptx"
+    const val LONG = "android/features/long-300-slides.pptx"
+
+    fun viewIntent(uri: Uri, type: String = PPTX): Intent =
+        Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, type)
+            .setClass(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+
+    fun open(name: String, type: String = PPTX): ActivityScenario<MainActivity> =
+        ActivityScenario.launch(viewIntent(FixtureProvider.uri(name), type))
+
+    /** The WebView major version, or 0 when there is none. */
+    val webViewMajor: Int
+        get() = WebViewSupport.majorVersion(WebView.getCurrentWebViewPackage()?.versionName) ?: 0
+
+    /** Skips a test of the reader page on a WebView too old to show it (API 26's image has 69). */
+    fun assumeReader() = assumeTrue(
+        "the reader page needs WebView ${WebViewSupport.MINIMUM_MAJOR}; this one is $webViewMajor",
+        webViewMajor >= WebViewSupport.MINIMUM_MAJOR,
+    )
+
+    fun activity(scenario: ActivityScenario<MainActivity>): MainActivity {
+        var found: MainActivity? = null
+        scenario.onActivity { found = it }
+        return found!!
+    }
+
+    /** Runs [script] in the page and returns its result decoded from JSON. */
+    fun js(scenario: ActivityScenario<MainActivity>, script: String): Any? {
+        val latch = CountDownLatch(1)
+        var result: String? = null
+        scenario.onActivity { activity ->
+            val view = activity.webViewForTest
+            if (view == null) {
+                latch.countDown()
+            } else {
+                view.evaluateJavascript(script) { value ->
+                    result = value
+                    latch.countDown()
+                }
+            }
+        }
+        if (!latch.await(20, TimeUnit.SECONDS)) fail("script timed out: $script")
+        return result?.let { JSONTokener(it).nextValue() }?.takeIf { it != JSONObject.NULL }
+    }
+
+    fun waitFor(scenario: ActivityScenario<MainActivity>, condition: String, timeoutMs: Long = 30_000) {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (js(scenario, "Boolean($condition)") == true) return
+            SystemClock.sleep(100)
+        }
+        fail("timed out waiting for $condition; state: " + js(scenario, STATE))
+    }
+
+    /** A deck on screen with its first slide drawn. */
+    fun waitForDeck(scenario: ActivityScenario<MainActivity>, timeoutMs: Long = 45_000) =
+        waitFor(scenario, "document.documentElement.dataset.renderState === 'ready' && " +
+            "!document.getElementById('readerPane').hidden && document.querySelector('#stage .slide')", timeoutMs)
+
+    /** The page shown instead of a deck. */
+    fun waitForFallback(scenario: ActivityScenario<MainActivity>) =
+        waitFor(scenario, "!document.getElementById('statePane').hidden && " +
+            "document.getElementById('statePane').dataset.state === 'fallback'")
+
+    fun text(scenario: ActivityScenario<MainActivity>, selector: String): String? =
+        js(scenario, "(function(){var n=document.querySelector(${JSONObject.quote(selector)});return n?n.textContent:null})()")
+            as? String
+
+    fun count(scenario: ActivityScenario<MainActivity>, selector: String): Int =
+        (js(scenario, "document.querySelectorAll(${JSONObject.quote(selector)}).length") as Number).toInt()
+
+    /** A page fetch as the reader makes it: "status|content-type|nosniff|cache" or "error". */
+    fun fetch(scenario: ActivityScenario<MainActivity>, url: String, method: String = "GET"): String {
+        val key = "__fetch" + SystemClock.uptimeNanos()
+        js(scenario, "window.$key = null; fetch(${JSONObject.quote(url)}, {method: ${JSONObject.quote(method)}})" +
+            ".then(function(r){ window.$key = r.status + '|' + r.headers.get('content-type') + '|' + " +
+            "r.headers.get('x-content-type-options') + '|' + r.headers.get('cache-control'); })" +
+            ".catch(function(){ window.$key = 'error'; }); 0")
+        waitFor(scenario, "window.$key !== null")
+        return js(scenario, "window.$key") as String
+    }
+
+    /** A finger swipe across the middle of the WebView, from right to left when [toNext]. */
+    fun swipe(scenario: ActivityScenario<MainActivity>, toNext: Boolean) {
+        val activity = activity(scenario)
+        val view = activity.webViewForTest!!
+        val location = IntArray(2)
+        instrumentation.runOnMainSync { view.getLocationOnScreen(location) }
+        val y = location[1] + view.height * 0.4f
+        val left = location[0] + view.width * 0.2f
+        val right = location[0] + view.width * 0.8f
+        val (from, to) = if (toNext) right to left else left to right
+        val down = SystemClock.uptimeMillis()
+        touch(MotionEvent.ACTION_DOWN, down, down, from, y)
+        for (step in 1..10) touch(MotionEvent.ACTION_MOVE, down, down + step * 12L, from + (to - from) * step / 10, y)
+        touch(MotionEvent.ACTION_UP, down, down + 140, to, y)
+    }
+
+    private fun touch(action: Int, down: Long, time: Long, x: Float, y: Float) {
+        val event = MotionEvent.obtain(down, time, action, x, y, 0)
+        event.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
+        instrumentation.sendPointerSync(event)
+        event.recycle()
+    }
+
+    /** Bytes the fixture provider delivered for its last stream of [path]. */
+    fun written(path: String): Long {
+        val deadline = SystemClock.uptimeMillis() + 15_000
+        while (SystemClock.uptimeMillis() < deadline) {
+            val bytes = context.contentResolver
+                .call(FixtureProvider.uri(path), "written", path, null)?.getLong("bytes") ?: -1
+            if (bytes >= 0) return bytes
+            SystemClock.sleep(100)
+        }
+        fail("the fixture stream for $path did not finish")
+        return -1
+    }
+
+    private const val STATE =
+        "JSON.stringify({render: document.documentElement.dataset.renderState," +
+            " state: (document.getElementById('statePane')||{dataset:{}}).dataset.state," +
+            " eyebrow: (document.getElementById('stateEyebrow')||{}).textContent," +
+            " title: (document.getElementById('stateTitle')||{}).textContent," +
+            " message: (document.getElementById('stateMessage')||{}).textContent," +
+            " readerHidden: (document.getElementById('readerPane')||{}).hidden," +
+            " counter: (document.getElementById('slideCounter')||{}).textContent})"
+}

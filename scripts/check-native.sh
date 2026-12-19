@@ -22,11 +22,12 @@ rm -rf "$out/decks"
 python3 -I scripts/make-test-decks.py "$out/decks"
 python3 -I scripts/compare-decks.py fixtures/android "$out/decks"
 
-echo "== 3. desktop core and model tests"
+echo "== 3. desktop core, model and host logic tests"
 cmake -S native-tests -B "$out/plain" -G Ninja -DCMAKE_BUILD_TYPE=None >/dev/null
 cmake --build "$out/plain"
 "$out/plain/core_tests"
 "$out/plain/model_tests"
+"$out/plain/host_logic_tests"
 
 echo "== 4. goldens"
 cd fixtures
