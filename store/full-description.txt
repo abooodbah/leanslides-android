@@ -1,0 +1,32 @@
+LeanSlides is a viewer for PowerPoint presentations. It is for reading and presenting, not editing: open a deck that someone sent you, look through it on your phone, and present it from there.
+
+It opens .pptx, .ppsx and .potx files, and the macro-enabled .pptm, .ppsm and .potm files, whose macros never run. Slides are drawn with the same reader as the desktop version of LeanSlides, so a slide looks the same on the phone as on a computer.
+
+Open a file from your file manager, from an email attachment or from your browser's downloads with "Open with", share a file to LeanSlides, or use the Open button inside the app.
+
+What it does:
+- One slide at a time, fitted to the screen. Swipe or use the buttons under the slide to move.
+- Pinch to zoom; a double tap fits the slide again
+- Slide thumbnails in a strip under the slide; tap one to go to it
+- Present: full screen in landscape; tap or swipe to move on, back to stop
+- Speaker notes under the slide, shown or hidden from the menu
+- Find in every slide and in the notes, with next and previous match
+- Copy the text of a slide
+- Charts, SmartArt, video and similar objects show the picture the file stores for them, or a labelled box where there is none
+- Five themes: System, Light, Dark, Dim and Dusk
+- The interface in English, Simplified Chinese or Japanese: it follows the phone, or you pick one
+- A settings sheet for the theme and the language, which also shows the version
+- Keeps the current slide when you rotate the phone
+- Hands the file to another app when you want to edit it
+
+Privacy:
+LeanSlides has no internet permission, so it cannot send or receive anything over the network. It asks for no permissions at all. It never runs macros, OLE objects or ActiveX controls, does not load pictures, videos or anything else from the internet that a presentation points to, and has no analytics, no ads and no accounts. It reads the file you open and never changes it. Links in a slide open in your browser only after you tap them and confirm.
+
+Limits:
+- Files up to 64 MB.
+- Needs Android System WebView 88 or later.
+- Old .ppt files (PowerPoint 97 to 2003) and OpenDocument .odp files are not shown; LeanSlides offers to open them in another app.
+- Pictures and videos linked from the internet are left out, by design.
+- Animations and slide transitions are not played.
+
+LeanSlides uses the Android System WebView that is already on your phone to draw the slides. It is free and open source under the MIT License.

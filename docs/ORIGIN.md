@@ -31,6 +31,13 @@ skeleton app.
 | `app/src/androidTest/.../LaunchTest.kt` | same | PowerPoint types, Open button |
 | `.github/workflows/ci.yml` | same | build and emulator jobs; measurement comes with the reader |
 | `scripts/ci-summary.py` | same | none |
+| `scripts/check-store-graphics.py`, `scripts/test_check_store_graphics.py`, `scripts/fetch-screenshots.sh` | same | none, except a comment in `fetch-screenshots.sh` |
+| `scripts/screenshots.sh` | same | three captures in one run (light, dark, right to left), decks from the test file provider, a swipe to the second slide |
+| `tools/store-graphics/make.py` | same | any square viewport and the pivot of a group in the launcher icon; the LeanSlides blue; copies to fastlane and makes the site images |
+| `store/*.md`, `store/*.txt`, `fastlane/metadata/android/en-US/*` | same | written for LeanSlides; the layout and the questions are the skeleton's |
+| `site/index.html`, `site/styles.css`, `site/validate.mjs`, `site/robots.txt`, `site/sitemap.xml`, `site/site.webmanifest`, `site/.nojekyll` | same | LeanSlides text; three screenshots; no sign-up and no download until a release exists (`RELEASED` in `validate.mjs`) |
+| `.github/workflows/pages.yml` | same | deploys only when run by hand |
+| `.github/workflows/ci.yml` (`store-graphics`, `screenshots` jobs) | same | one screenshots job for `slides/store` branches |
 
 ## From desktop LeanSlides (v0.2.0)
 
