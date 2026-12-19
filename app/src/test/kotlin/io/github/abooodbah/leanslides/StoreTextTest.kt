@@ -103,10 +103,12 @@ class StoreTextTest {
     }
 
     @Test
-    fun theReadmeOffersNoDownloadBeforeARelease() {
+    fun theReadmeOffersTheReleaseAndTheClosedTest() {
+        // Merged only once v0.1.0 exists on GitHub.
         val readme = text("README.md")
-        assertTrue("/releases" !in readme)
-        assertTrue("play.google.com" !in readme)
+        assertTrue("https://github.com/abooodbah/leanslides-android/releases" in readme)
+        assertTrue("https://play.google.com/apps/testing/io.github.abooodbah.leanslides" in readme)
+        assertTrue("gh attestation verify" in readme)
     }
 
     @Test
