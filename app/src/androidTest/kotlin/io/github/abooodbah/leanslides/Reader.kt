@@ -72,6 +72,15 @@ object Reader {
     fun waitFor(scenario: ActivityScenario<MainActivity>, condition: String, timeoutMs: Long = 30_000) {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            // No reader page: say what the app shows instead, at once.
+            var shownInstead: String? = null
+            scenario.onActivity { activity ->
+                if (activity.webViewForTest == null) {
+                    shownInstead = activity.findViewById<android.widget.TextView?>(R.id.message)?.text?.toString()
+                        ?: "the empty screen"
+                }
+            }
+            shownInstead?.let { fail("no reader page while waiting for $condition; the app shows: $it") }
             if (js(scenario, "Boolean($condition)") == true) return
             SystemClock.sleep(100)
         }
@@ -97,7 +106,7 @@ object Reader {
 
     /** A page fetch as the reader makes it: "status|content-type|nosniff|cache" or "error". */
     fun fetch(scenario: ActivityScenario<MainActivity>, url: String, method: String = "GET"): String {
-        val key = "__fetch" + SystemClock.uptimeNanos()
+        val key = "__fetch" + System.nanoTime()
         js(scenario, "window.$key = null; fetch(${JSONObject.quote(url)}, {method: ${JSONObject.quote(method)}})" +
             ".then(function(r){ window.$key = r.status + '|' + r.headers.get('content-type') + '|' + " +
             "r.headers.get('x-content-type-options') + '|' + r.headers.get('cache-control'); })" +
