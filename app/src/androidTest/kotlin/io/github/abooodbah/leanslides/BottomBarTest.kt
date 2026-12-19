@@ -91,6 +91,8 @@ class BottomBarTest {
             Reader.open(Reader.GARDEN).use { scenario ->
                 Reader.waitForDeck(scenario)
                 Reader.js(scenario, "document.documentElement.dataset.theme = '$mode'")
+                // The buttons change colour over a short transition.
+                Thread.sleep(600)
                 for (id in listOf("androidPrevious", "androidNext")) {
                     assertEquals("$id's background ($mode)", Page.resolved(scenario, "background-color", "var(--surface)"), Page.style(scenario, "#$id", "background-color"))
                     assertEquals("$id's border colour ($mode)", Page.resolved(scenario, "border-top-color", "var(--border)"), Page.style(scenario, "#$id", "border-top-color"))
