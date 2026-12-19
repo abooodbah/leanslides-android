@@ -1,0 +1,1 @@
+index {"ok":false,"errorCode":"encrypted-entry","errorMessage":"This presentation contains an encrypted part.","kind":"pptx","sourceBytes":19837}

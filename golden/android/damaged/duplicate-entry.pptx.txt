@@ -1,0 +1,1 @@
+index {"ok":false,"errorCode":"duplicate-entry","errorMessage":"This presentation contains two parts with the same name.","kind":"pptx","sourceBytes":20700}

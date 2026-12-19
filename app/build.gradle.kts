@@ -1,3 +1,4 @@
+import javax.inject.Inject
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -94,6 +95,39 @@ android {
         resources {
             excludes += listOf("kotlin/**", "kotlin-tooling-metadata.json", "META-INF/*.kotlin_module")
         }
+    }
+}
+
+// The instrumented tests read every committed test file and its golden
+// answer from the test APK's assets: fixtures/<path> (without the generator
+// scripts) and golden/<path>.txt.
+abstract class TestAssets : DefaultTask() {
+    @get:InputDirectory abstract val fixtures: DirectoryProperty
+    @get:InputDirectory abstract val golden: DirectoryProperty
+    @get:OutputDirectory abstract val output: DirectoryProperty
+    @get:Inject abstract val files: FileSystemOperations
+
+    @TaskAction
+    fun copy() {
+        files.sync {
+            from(fixtures) {
+                exclude("**/*.py")
+                into("fixtures")
+            }
+            from(golden) { into("golden") }
+            into(output)
+        }
+    }
+}
+
+val testAssets = tasks.register<TestAssets>("testAssets") {
+    fixtures.set(rootProject.layout.projectDirectory.dir("fixtures"))
+    golden.set(rootProject.layout.projectDirectory.dir("golden"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.androidTest?.sources?.assets?.addGeneratedSourceDirectory(testAssets, TestAssets::output)
     }
 }
 

@@ -56,6 +56,7 @@ jobs:
             for file in app/build/outputs/apk/release/app-release.apk app/build/outputs/bundle/release/app-release.aab; do
               echo "| $(basename "$file") | $(stat -c %s "$file") |"
             done
+            unzip -l app/build/outputs/apk/release/app-release.apk 'lib/*' | awk '/\.so$/ { print "| " $4 " (uncompressed) | " $1 " |" }'
           } | tee sizes.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload reports
@@ -72,6 +73,26 @@ jobs:
         run: |
           python3 scripts/ci-summary.py app/build/test-results
           cat permissions.txt sizes.md 2>/dev/null || true
+
+  native:
+    name: Core on the host (desktop tests, goldens, damaged files)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Install Ninja
+        run: sudo apt-get install -y ninja-build
+
+      # Copies match their checksums, the test decks regenerate, the
+      # desktop's core and model tests pass, every committed file answers as
+      # golden/ says, and the damaged-file run is clean under ASan and UBSan.
+      - name: Check the shipped core
+        run: |
+          python3 --version
+          c++ --version | head -1
+          scripts/check-native.sh
 
   emulator:
     name: Emulator tests (API ${{ matrix.api }})
