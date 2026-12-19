@@ -79,7 +79,7 @@ class RepositoryTextTest {
         }
         val update = File(root, "scripts/update-core.sh").readText()
         assertFalse("update-core.sh copies a vendor README", Regex("""third_party/\w+/README\.md:""").containsMatchIn(update))
-        assertFalse("update-core.sh deletes the vendor READMEs", update.contains("\"\$here/app/src/main/cpp/third_party\""))
+        assertFalse("update-core.sh deletes the vendor READMEs", Regex("""rm -rf[^\n]*cpp/third_party""").containsMatchIn(update))
     }
 
     @Test

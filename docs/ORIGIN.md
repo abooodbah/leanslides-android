@@ -48,7 +48,7 @@ skeleton app.
 | `app/src/main/res/values-zh-rCN/strings.xml`, `values-ja/strings.xml` | `assets/i18n.js` | the same words for the same keys |
 
 | `app/src/main/cpp/core/*` | `src/core/*` (not its `CMakeLists.txt`) | none |
-| `app/src/main/cpp/third_party/miniz/*`, `pugixml/*` | `third_party/miniz/*`, `third_party/pugixml/*` | none |
+| `app/src/main/cpp/third_party/miniz/*`, `pugixml/*` | `third_party/miniz/*`, `third_party/pugixml/*` | none, except each `README.md`, which names the `leanslides` library this app builds and is not replaced by `scripts/update-core.sh` |
 | `native-tests/desktop/*` | `tests/core/CoreTests.cpp`, `ModelTests.cpp`, `TestZip.cpp`, `TestZip.h` | none |
 | `fixtures/desktop/tests/hosts/fixtures/*` | `tests/hosts/fixtures/*` | none |
 | `fixtures/desktop/docs/images/screenshot-source/*` | `docs/images/screenshot-source/community-garden-plan.pptx`, `make-demo-deck.py` | none |

@@ -27,12 +27,10 @@ copies=(
   "third_party/miniz/miniz.c:app/src/main/cpp/third_party/miniz/"
   "third_party/miniz/miniz.h:app/src/main/cpp/third_party/miniz/"
   "third_party/miniz/LICENSE:app/src/main/cpp/third_party/miniz/"
-  "third_party/miniz/README.md:app/src/main/cpp/third_party/miniz/"
   "third_party/pugixml/pugixml.cpp:app/src/main/cpp/third_party/pugixml/"
   "third_party/pugixml/pugixml.hpp:app/src/main/cpp/third_party/pugixml/"
   "third_party/pugixml/pugiconfig.hpp:app/src/main/cpp/third_party/pugixml/"
   "third_party/pugixml/LICENSE.md:app/src/main/cpp/third_party/pugixml/"
-  "third_party/pugixml/README.md:app/src/main/cpp/third_party/pugixml/"
   "src/windows/DeckUrl.h:app/src/main/cpp/windows/"
   "assets/*:app/src/main/assets/reader/"
   "assets/fonts/*:app/src/main/assets/reader/fonts/"
@@ -52,7 +50,9 @@ copies=(
   "docs/images/screenshot-source/make-demo-deck.py:fixtures/desktop/docs/images/screenshot-source/"
 )
 
-rm -rf "$here/app/src/main/cpp/core" "$here/app/src/main/cpp/third_party" "$here/app/src/main/cpp/windows" "$here/app/src/main/assets/reader"
+rm -rf "$here/app/src/main/cpp/core" "$here/app/src/main/cpp/windows" "$here/app/src/main/assets/reader"
+# The README beside each vendored library is this app's own file; keep it.
+find "$here/app/src/main/cpp/third_party" -type f ! -name README.md -delete 2>/dev/null || true
 list="$(mktemp)"
 trap 'rm -f "$list"' EXIT
 for copy in "${copies[@]}"; do
