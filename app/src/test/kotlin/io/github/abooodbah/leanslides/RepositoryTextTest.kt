@@ -27,8 +27,8 @@ class RepositoryTextTest {
 
     /**
      * Files that may name the skeleton app: the record of where files came
-     * from, the plan, and the scripts and pages that measure this app against
-     * it. Nothing under app/ may name it.
+     * from, the plan, and the scripts, pages and release notes that measure
+     * this app against it. Nothing under app/ may name it.
      */
     private val mayNameSkeleton = setOf(
         "docs/ORIGIN.md",
@@ -36,6 +36,7 @@ class RepositoryTextTest {
         "PROGRESS.md",
         "README.md",
         "CHANGELOG.md",
+        "docs/releases/v0.1.0.md",
         "scripts/measure.sh",
         "scripts/build-comparison.sh",
         ".github/workflows/ci.yml",

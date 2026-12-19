@@ -44,17 +44,60 @@ file comes from.
   skipped for WebView 69). 14 emulator mutations and 1 JVM mutation, all
   killed.
 
+- Step 5, pull request #5, merged as f018914. The Google Play listing in
+  `store/` and `fastlane/`, the closed-test plan, light, dark and
+  right-to-left screenshots from the CI emulator, the site in `site/`
+  (no download until a release) and the measured numbers in the README.
+
 ## In progress
 
-Step 5, `slides/store`, pull request #5: the Google Play listing in
-`store/` and `fastlane/`, the closed-test plan, screenshots from the CI
-emulator, the site in `site/` and the measured numbers in the README.
+Step 6, `slides/version-0.1.0`, pull request #6: version 0.1.0, the
+release notes (`docs/releases/v0.1.0.md`), `CHANGELOG.md`, and the
+"Release files" (`release.yml`) and "Play bundle" (`play-bundle.yml`)
+workflows. The README and site change that offers the download is in its
+own pull request, to merge only once the release exists.
 
 ## Remaining
 
-Step 6: version 0.1.0, release notes, changelog, the tag and release
-commands here, and the README and site download change in its own open pull
-request.
+- The tag v0.1.0 on #6's merge commit, the GitHub release, and the
+  "Release files" and "Play bundle" runs, from the maintainer's PC (below).
+  Then merge the README and site pull request.
+- The repository secrets the two workflows read: `RELEASE_KEYSTORE_BASE64`,
+  `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS` and the variable
+  `RELEASE_CERT_SHA256` for "Release files"; `UPLOAD_KEYSTORE_BASE64`,
+  `UPLOAD_KEYSTORE_PASSWORD` and `UPLOAD_KEY_ALIAS` for "Play bundle". A run
+  without them stops and names the missing one.
+- Translations of the strings that exist only on Android (listed in #4).
+- The phone checks a person has to do: start time on a real phone,
+  gestures, TalkBack, a tablet, opening from Files, Gmail and Drive, and a
+  native reader for the Chinese and Japanese.
+- Play Console setup and the closed test (`store/closed-test.md`); these
+  need the maintainer's account.
+
+### Release 0.1.0 from a PC
+
+The commit to tag is #6's merge commit. From a clone of this repository,
+with the GitHub CLI signed in as the maintainer:
+
+```sh
+git fetch origin
+git checkout "$(git log origin/main -1 --format=%H --grep='(#6)$')"
+tail -n +3 docs/releases/v0.1.0.md > /tmp/v0.1.0-notes.txt
+git tag -a v0.1.0 -F /tmp/v0.1.0-notes.txt --cleanup=whitespace
+git push origin v0.1.0
+gh release create v0.1.0 --prerelease \
+  --title "LeanSlides for Android 0.1.0: read and present PowerPoint slides on your phone, offline, with no macro able to run" \
+  --notes-file docs/releases/v0.1.0.md --verify-tag
+gh workflow run release.yml -f tag=v0.1.0
+gh workflow run play-bundle.yml -f tag=v0.1.0
+```
+
+"Release files" uploads to the existing release `LeanSlides-0.1.0.apk`,
+`LeanSlides-0.1.0.aab` and `LeanSlides-0.1.0-debug.apk`, each with a
+`.sha256`. "Play bundle" keeps `LeanSlides-0.1.0-play.aab`, signed with
+the upload key, as a workflow artifact for 7 days, for upload to Play
+Console. The tag's message and the release notes are the 0.1.0 entry of
+`CHANGELOG.md`.
 
 ## Known gaps
 
