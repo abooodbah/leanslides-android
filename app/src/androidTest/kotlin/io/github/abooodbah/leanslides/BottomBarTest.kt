@@ -84,6 +84,29 @@ class BottomBarTest {
         }
     }
 
+    /** Each button is a visible box like the book reader's: surface, 1 px border, rounded, on the page. */
+    @Test
+    fun theButtonsAreBoxesLikeTheBookReadersRow() {
+        for (mode in listOf("light", "dark")) {
+            Reader.open(Reader.GARDEN).use { scenario ->
+                Reader.waitForDeck(scenario)
+                Reader.js(scenario, "document.documentElement.dataset.theme = '$mode'")
+                for (id in listOf("androidPrevious", "androidNext")) {
+                    assertEquals("$id's background ($mode)", Page.resolved(scenario, "background-color", "var(--surface)"), Page.style(scenario, "#$id", "background-color"))
+                    assertEquals("$id's border colour ($mode)", Page.resolved(scenario, "border-top-color", "var(--border)"), Page.style(scenario, "#$id", "border-top-color"))
+                    val border = Page.style(scenario, "#$id", "border-top-width").removeSuffix("px").toDouble()
+                    assertTrue("$id has a 1 px border ($mode), was $border", border in 0.5..1.0)
+                    assertEquals("$id's radius ($mode)", Page.resolved(scenario, "border-top-left-radius", "var(--radius-md)"), Page.style(scenario, "#$id", "border-top-left-radius"))
+                }
+                // The row sits on the page, not on a strip of its own.
+                val strip = Page.style(scenario, ".status", "background-color")
+                assertTrue("the bar has no strip of its own ($mode), was $strip", strip == "rgba(0, 0, 0, 0)" || strip == "transparent")
+                assertEquals("no line above the bar ($mode)", "0px", Page.style(scenario, ".status", "border-top-width"))
+                assertEquals("no shadow line above the bar ($mode)", "none", Page.style(scenario, ".status", "box-shadow"))
+            }
+        }
+    }
+
     @Test
     fun theWordsFollowTheLanguage() {
         for ((language, previous, next) in listOf(
