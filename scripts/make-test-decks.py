@@ -8,6 +8,12 @@
                                  an embedded object, an EMF picture; also a
                                  slide hidden in the show and links
   features/arabic.pptx           right-to-left Arabic text with notes
+  features/numbers.pptx          values the core turns into fractions:
+                                 rotation, gradient angles and stops,
+                                 transparency, colour changes, autofit,
+                                 custom shapes, line spacing, half-point
+                                 sizes, table widths. The golden check needs
+                                 them to see a change in rounding.
   kinds/                         the six PowerPoint kinds, a legacy .ppt, an
                                  encrypted file, a Word file, plain text and
                                  a deck with no slides
@@ -241,6 +247,67 @@ def arabic_deck():
     return deck(slides, title="خطة حديقة الحي")
 
 
+def numbers_deck():
+    def shape(shape_id, sp_pr, text="", body_pr="<a:bodyPr/>"):
+        tx = f"<p:txBody>{body_pr}<a:lstStyle/>{text}</p:txBody>" if text else ""
+        return (f'<p:sp><p:nvSpPr><p:cNvPr id="{shape_id}" name="Shape {shape_id}"/><p:cNvSpPr/><p:nvPr/>'
+                f"</p:nvSpPr><p:spPr>{sp_pr}</p:spPr>{tx}</p:sp>")
+
+    def box(x, y, w, h, rot=0):
+        turn = f' rot="{rot}"' if rot else ""
+        return f'<a:xfrm{turn}><a:off x="{x}" y="{y}"/><a:ext cx="{w}" cy="{h}"/></a:xfrm>'
+
+    rect = '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>'
+    gradient = ('<a:gradFill rotWithShape="1"><a:gsLst>'
+                '<a:gs pos="0"><a:srgbClr val="1F4E79"><a:alpha val="33333"/></a:srgbClr></a:gs>'
+                '<a:gs pos="33333"><a:schemeClr val="accent1"><a:lumMod val="66667"/><a:lumOff val="12345"/>'
+                '</a:schemeClr></a:gs>'
+                '<a:gs pos="100000"><a:srgbClr val="F4B183"><a:shade val="47123"/><a:satMod val="123457"/>'
+                '</a:srgbClr></a:gs></a:gsLst><a:lin ang="2700001" scaled="0"/></a:gradFill>')
+    tinted = ('<a:solidFill><a:schemeClr val="accent2"><a:tint val="61234"/><a:alpha val="71111"/>'
+              '</a:schemeClr></a:solidFill><a:ln w="12701"><a:solidFill><a:srgbClr val="7030A0">'
+              '<a:alpha val="45678"/></a:srgbClr></a:solidFill></a:ln>')
+    custom = ('<a:custGeom><a:avLst/><a:gdLst><a:gd name="third" fmla="*/ w 1 3"/>'
+              '<a:gd name="seventh" fmla="*/ h 1 7"/></a:gdLst><a:pathLst><a:path w="333" h="777">'
+              '<a:moveTo><a:pt x="0" y="0"/></a:moveTo><a:lnTo><a:pt x="111" y="259"/></a:lnTo>'
+              '<a:cubicBezTo><a:pt x="150" y="300"/><a:pt x="222" y="333"/><a:pt x="333" y="777"/></a:cubicBezTo>'
+              '<a:close/></a:path></a:pathLst></a:custGeom>')
+    fitted = ('<a:p><a:pPr><a:lnSpc><a:spcPct val="115000"/></a:lnSpc><a:spcBef><a:spcPts val="450"/>'
+              '</a:spcBef></a:pPr><a:r><a:rPr lang="en-US" sz="1050" spc="-15"><a:solidFill><a:srgbClr val="2E75B6">'
+              '<a:lumMod val="75000"/></a:srgbClr></a:solidFill></a:rPr><a:t>Ten and a half points, 115% lines'
+              '</a:t></a:r></a:p>'
+              '<a:p><a:r><a:rPr lang="en-US" sz="2350"/><a:t>Shrunk to fit</a:t></a:r></a:p>')
+    table = ('<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="9" name="Table 9"/><p:cNvGraphicFramePr/><p:nvPr/>'
+             '</p:nvGraphicFramePr><p:xfrm><a:off x="838200" y="4000000"/><a:ext cx="7000001" cy="1111111"/>'
+             '</p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table">'
+             '<a:tbl><a:tblPr firstRow="1"/><a:tblGrid><a:gridCol w="2333334"/><a:gridCol w="2333333"/>'
+             '<a:gridCol w="2333334"/></a:tblGrid>' +
+             "".join('<a:tr h="370370">' + "".join(
+                 f'<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="en-US" sz="1150"/>'
+                 f'<a:t>Cell {row}.{column}</a:t></a:r></a:p></a:txBody><a:tcPr marL="45721" marR="45719">'
+                 f'<a:solidFill><a:schemeClr val="accent{column + 1}"><a:lumMod val="{20000 + row * 13333}"/>'
+                 f'<a:lumOff val="{80000 - row * 13333}"/></a:schemeClr></a:solidFill></a:tcPr></a:tc>'
+                 for column in range(3)) + "</a:tr>" for row in range(3)) +
+             '</a:tbl></a:graphicData></a:graphic></p:graphicFrame>')
+    first = fx.slide(
+        shape(2, box(838200, 365125, 3333333, 1111111, rot=1234567) + rect + gradient, fx.para("Turned")) +
+        shape(3, box(4500001, 365125, 2222222, 1777777, rot=-2345678) + rect + tinted) +
+        shape(4, box(7100000, 365125, 3000000, 2000000) + custom +
+              '<a:solidFill><a:srgbClr val="70AD47"><a:hueOff val="1234567"/><a:satOff val="-23456"/>'
+              '</a:srgbClr></a:solidFill>') +
+        shape(5, box(838200, 2200000, 5000000, 1500000) + rect, fitted,
+              '<a:bodyPr lIns="91441" tIns="45719" rIns="91439" bIns="45721" rot="-5400000">'
+              '<a:normAutofit fontScale="92500" lnSpcReduction="10000"/></a:bodyPr>') +
+        table)
+    second = fx.slide(
+        "".join(shape(10 + index, box(400000 + index * 1111111, 1000000 + index * 333333, 1000001, 777777,
+                                      rot=index * 1388889) + rect +
+                      f'<a:solidFill><a:schemeClr val="accent{index % 6 + 1}"><a:alpha val="{100000 - index * 7777}"/>'
+                      f'</a:schemeClr></a:solidFill>')
+                for index in range(9)))
+    return deck([{"xml": first}, {"xml": second}], title="Numbers")
+
+
 def word_package():
     return zip_bytes([
         ("[Content_Types].xml",
@@ -375,6 +442,7 @@ def main(folder):
         "features/long-300-slides.pptx": long_deck(300),
         "features/objects.pptx": objects_deck(),
         "features/arabic.pptx": arabic_deck(),
+        "features/numbers.pptx": numbers_deck(),
     }
     for name, data in kinds().items():
         files[name] = data
