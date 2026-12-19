@@ -85,7 +85,7 @@ class LaunchTest {
         instrumentation.addMonitor(monitor)
         try {
             launch().use { scenario ->
-                Reader.waitFor(scenario, "!document.getElementById('statePane').hidden")
+                Reader.waitFor(scenario, "!document.getElementById('statePane').hidden && document.documentElement.dataset.platform === 'android'")
                 for (button in listOf("stateOpenButton", "openButton")) {
                     synchronized(asked) { asked.clear() }
                     Reader.waitFor(
@@ -127,7 +127,7 @@ class LaunchTest {
     fun aFileSentToARunningEmptyAppReplacesTheEmptyScreen() {
         Reader.assumeReader()
         launch().use { scenario ->
-            Reader.waitFor(scenario, "!document.getElementById('statePane').hidden")
+            Reader.waitFor(scenario, "!document.getElementById('statePane').hidden && document.documentElement.dataset.platform === 'android'")
             scenario.onActivity { activity -> activity.startActivity(Reader.viewIntent(FixtureProvider.uri(Reader.SMOKE)).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)) }
             Reader.waitForDeck(scenario)
             assertEquals("smoke.pptx", Reader.text(scenario, "#fileName"))
