@@ -468,7 +468,24 @@
       var tall = !!(frame && frame.dataset.width && Number(frame.dataset.height) > Number(frame.dataset.width));
       if (tall === root.hasAttribute("data-tall-slide")) return;
       root.toggleAttribute("data-tall-slide", tall);
+      refit();
+    }
+    // The reader fits the slide to the stage's height when it hears a
+    // resize; the stage's height changes with the margin, so say it again
+    // once the new height has settled.
+    function refit() {
       window.dispatchEvent(new Event("resize"));
+      window.requestAnimationFrame(function () {
+        window.requestAnimationFrame(function () { window.dispatchEvent(new Event("resize")); });
+      });
+    }
+    var height = stage.clientHeight;
+    if (window.ResizeObserver) {
+      new ResizeObserver(function () {
+        if (stage.clientHeight === height) return;
+        height = stage.clientHeight;
+        window.dispatchEvent(new Event("resize"));
+      }).observe(stage);
     }
     new MutationObserver(check).observe(stage, { childList: true, attributes: true, subtree: true,
       attributeFilter: ["data-width", "data-height"] });
