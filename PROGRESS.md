@@ -33,10 +33,10 @@ file comes from.
 
 ## In progress
 
-Step 3, `slides/reading`: the desktop reader page in a WebView, the deck
-addresses answered by the core as the desktop host answers them, Open with,
-safety tests, and the measure job (`scripts/measure.sh`,
-`scripts/build-comparison.sh`).
+Step 3, `slides/reading`, pull request #3: the desktop reader page in a
+WebView, deck addresses answered by the core as the desktop host answers
+them, Open with and Share, safety tests, and the measure job
+(`scripts/measure.sh`, `scripts/build-comparison.sh`).
 
 ## Remaining
 
@@ -52,7 +52,21 @@ Steps 4 to 6.
 
 Step 2 (CI, release build): APK 1,388,319 bytes; libleanslides.so
 uncompressed 501,000 (arm64-v8a), 319,268 (armeabi-v7a), 524,528 (x86_64).
-Emulator numbers start with step 3's measure job.
+
+Step 3, measure job on the API 34 emulator (x86_64, WebView 113, no GPU),
+next to LeanDoc Android 0.4.0 built from its tag, run 50460004128. Medians:
+
+| | LeanSlides | LeanDoc 0.4.0 |
+| --- | ---: | ---: |
+| Cold start to first slide or page drawn, small file, ms | 1103 (890 to 1926) | 1836 (1573 to 1984) |
+| Same, 300-slide or 300-page file, ms | 1708 | 3532 |
+| Total PSS after opening the large file, KB | 127,933 | 160,838 |
+| Download from Google Play, arm64-v8a, bytes | 750,660 | 1,016,579 |
+
+The small-file start is spread over two clusters (about 0.9 s and 1.8 s);
+the run before, on the same app code, gave a median of 1804 ms against
+1844 ms. Jank numbers are not useful on this emulator: both apps show
+nearly 90% janky frames without a GPU.
 
 ## Decisions made
 
