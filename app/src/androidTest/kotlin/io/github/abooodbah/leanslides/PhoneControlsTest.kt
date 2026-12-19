@@ -60,6 +60,7 @@ class PhoneControlsTest {
         Reader.open(Reader.GARDEN).use { scenario ->
             Reader.waitForDeck(scenario)
             assertTrue(visible(scenario, "androidMenuButton"))
+            assertTrue("the file name stays on a phone", visible(scenario, "fileName"))
             for (id in listOf("notesButton", "presentButton", "settingsButton", "editorButton", "openButton", "zoomValue")) {
                 assertFalse("$id is in the menu instead", visible(scenario, id))
             }
@@ -177,7 +178,7 @@ class PhoneControlsTest {
                     "fire('touchstart',20,20);for(var d=30;d<=120;d+=10)fire('touchmove',d,d);fire('touchend',120,120)})()",
             )
             Reader.waitFor(scenario, "document.getElementById('stage').dataset.zoom !== 'fit'")
-            assertTrue("the slide grew", (Reader.js(scenario, width) as Number).toDouble() > fitted * 1.2)
+            Reader.waitFor(scenario, "$width > ${fitted * 1.2}")
             // While zoomed, a swipe moves the slide, not to the next slide.
             Reader.swipe(scenario, toNext = true)
             SystemClock.sleep(600)
