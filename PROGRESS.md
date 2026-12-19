@@ -31,16 +31,19 @@ file comes from.
   emulator; 14,772 damaged copies opened under ASan and UBSan with no
   failure.
 
+- Step 3, pull request #3, merged as f8f0661. The desktop reader page in
+  the system WebView; deck addresses answered by the core through the
+  desktop's DeckUrl.h; Open with, Share and the Open button; 64 MB limit;
+  the measure job next to LeanDoc Android 0.4.0.
+
 ## In progress
 
-Step 3, `slides/reading`, pull request #3: the desktop reader page in a
-WebView, deck addresses answered by the core as the desktop host answers
-them, Open with and Share, safety tests, and the measure job
-(`scripts/measure.sh`, `scripts/build-comparison.sh`).
+Step 4, `slides/phone`, pull request #4: presenting, Find, copy, Open in
+another app, themes, languages and the settings sheet with the version.
 
 ## Remaining
 
-Steps 4 to 6.
+Steps 5 and 6.
 
 ## Known gaps
 

@@ -351,7 +351,9 @@ class MainActivity : Activity() {
         webView = view
         portPosted = false
         readerReady = false
-        view.loadUrl(ReaderAssets.pageUrl(interfaceLanguage()))
+        // The page is told the phone's language; a language chosen in the
+        // settings comes in the host message, so "System" stays the phone's.
+        view.loadUrl(ReaderAssets.pageUrl(systemLanguage()))
     }
 
     private inner class ReaderClient : WebViewClient() {
@@ -633,8 +635,6 @@ class MainActivity : Activity() {
 
     /** The language Android picks for the app: "en", "zh-CN" or "ja". */
     private fun systemLanguage(): String = resources.getString(R.string.interface_language)
-
-    private fun interfaceLanguage(): String = InterfaceLanguage.resolve(language, systemLanguage())
 
     /** Resources for the app's own strings in the chosen language, or the phone's. */
     private fun localized(): Resources {

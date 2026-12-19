@@ -74,10 +74,16 @@ are the only page code written for Android:
 - `app/src/main/assets/android/android-host.js` gives the page the
   `window.chrome.webview` object it expects from WebView2, over a
   `WebMessagePort`; sets the page language from `?lang=`; turns a sideways
-  swipe on the slide into the arrow keys; and shows the app's own failure
-  messages (file too large, out of memory, cannot read).
+  swipe on the slide into the arrow keys; shows the app's own failure
+  messages (file too large, out of memory, cannot read); adds the words the
+  desktop lacks ("Open in another app", the version line in the settings,
+  both in English in every language); and names the language that follows
+  the phone with the desktop's own word for the system theme instead of
+  "Same as Windows".
 - `app/src/main/assets/android/android.css` puts the thumbnails in a strip
-  under the slide on narrow screens and makes touch targets 44 px.
+  under the slide on narrow screens, keeps the file name on a phone, shows
+  the version under the settings, hides the keyboard shortcuts on touch
+  screens and makes touch targets 44 px.
 
 The address rules (`ReaderAssets.assetPath`, the content types, 404 for
 everything else, the `nosniff` and `no-store` headers) follow

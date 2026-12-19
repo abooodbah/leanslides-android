@@ -55,3 +55,41 @@
     min-height: 44px;
   }
 }
+
+/* The top bar on a phone. The desktop hides the file name below 560 px;
+   on a phone it stays, on its own line, cut with an ellipsis, so the
+   reader always says which file is open. */
+@media (max-width: 560px) {
+  .identity {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .file-copy {
+    display: block;
+    min-width: 0;
+  }
+
+  .file-copy strong {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* The app's version, under the settings. */
+.settings-version {
+  margin: var(--space-4) 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+/* Keyboard shortcuts mean nothing on a touch screen without a keyboard. */
+@media (hover: none) and (pointer: coarse) {
+  .settings-label[data-i18n="settings.shortcuts"],
+  .shortcut-list {
+    display: none;
+  }
+}
