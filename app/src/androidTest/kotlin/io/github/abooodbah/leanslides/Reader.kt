@@ -103,10 +103,25 @@ object Reader {
     fun windows(): String {
         val out = instrumentation.uiAutomation.executeShellCommand("dumpsys window")
         val text = android.os.ParcelFileDescriptor.AutoCloseInputStream(out).bufferedReader().use { it.readText() }
-        return text.lines()
-            .filter { "mCurrentFocus" in it || "mFocusedApp" in it || "mInputMethodWindow" in it }
+        val focus = text.lines()
+            .filter { "mCurrentFocus" in it || "mFocusedApp" in it || "mCurrentRotation" in it }
             .distinct()
             .joinToString(" | ") { it.trim() }
+        // Which windows take touches where, top first.
+        val input = instrumentation.uiAutomation.executeShellCommand("dumpsys input")
+        val inputText = android.os.ParcelFileDescriptor.AutoCloseInputStream(input).bufferedReader().use { it.readText() }
+        val touchable = inputText.lines()
+            .filter { "name='" in it && "frame=" in it && "NOT_VISIBLE" !in it }
+            .map { line ->
+                val name = Regex("name='([^']*)'").find(line)?.groupValues?.get(1)
+                val frame = Regex("frame=(\\[[^\\]]*\\]){2}").find(line)?.value
+                val region = Regex("touchableRegion=(\\[[^\\]]*\\])+").find(line)?.value
+                "$name $frame $region"
+            }
+            .distinct()
+            .take(12)
+            .joinToString(" | ")
+        return "$focus || $touchable"
     }
 
     /**
@@ -163,7 +178,14 @@ object Reader {
         return js(scenario, "window.$key") as String
     }
 
-    /** A finger swipe across the middle of the WebView, from right to left when [toNext]. */
+    /**
+     * A finger swipe across the middle of the WebView, from right to left
+     * when [toNext]. On the CI emulator an injected gesture now and then
+     * never reaches the page at all (no touch event of any kind, with the
+     * app's window focused and on top), so the page's own record of touch
+     * events is checked and the gesture is sent again, up to three times,
+     * only when the page saw nothing of it.
+     */
     fun swipe(scenario: ActivityScenario<MainActivity>, toNext: Boolean) {
         val activity = activity(scenario)
         val view = activity.webViewForTest!!
@@ -173,16 +195,42 @@ object Reader {
         val left = location[0] + view.width * 0.2f
         val right = location[0] + view.width * 0.8f
         val (from, to) = if (toNext) right to left else left to right
-        // What the page saw, for the failure message if the slide does not turn.
-        js(scenario, TOUCH_LOG)
-        readyForInput(scenario)
-        val down = SystemClock.uptimeMillis()
-        touch(MotionEvent.ACTION_DOWN, down, down, from, y)
-        for (step in 1..10) touch(MotionEvent.ACTION_MOVE, down, down + step * 12L, from + (to - from) * step / 10, y)
-        touch(MotionEvent.ACTION_UP, down, down + 140, to, y)
-        // The page saw the whole swipe, so a test that expects nothing to
-        // change is not passing on a swipe that never arrived.
-        waitFor(scenario, "window.__touchLog.some(function(e){return e.indexOf('touchend ') === 0})", 5_000)
+        delivered(scenario, "swipe from $from,$y to $to,$y over a WebView at ${location[0]},${location[1]} " +
+            "sized ${view.width}x${view.height}") {
+            val down = SystemClock.uptimeMillis()
+            touch(MotionEvent.ACTION_DOWN, down, down, from, y)
+            for (step in 1..10) touch(MotionEvent.ACTION_MOVE, down, down + step * 12L, from + (to - from) * step / 10, y)
+            touch(MotionEvent.ACTION_UP, down, down + 140, to, y)
+        }
+    }
+
+    /**
+     * Sends input with [send] until the page has seen it end (a touchend, a
+     * touchcancel as a long press gives, or a keyup), at most three times. A test that expects nothing to change
+     * after a gesture is then not passing on a gesture that never arrived.
+     */
+    fun delivered(scenario: ActivityScenario<MainActivity>, what: String, send: () -> Unit) {
+        var last: String? = null
+        repeat(3) {
+            js(scenario, INPUT_LOG)
+            readyForInput(scenario)
+            try {
+                send()
+            } catch (e: AssertionError) {
+                // A window of another app was over the point; try again.
+                last = e.message
+                SystemClock.sleep(1_000)
+                return@repeat
+            }
+            val deadline = SystemClock.uptimeMillis() + 3_000
+            while (SystemClock.uptimeMillis() < deadline) {
+                if (js(scenario, "window.__inputLog.some(function(e){return /^(touchend|touchcancel|keyup) /.test(e)})") == true) return
+                SystemClock.sleep(100)
+            }
+            last = "the page saw: " + js(scenario, "JSON.stringify(window.__inputLog)")
+            SystemClock.sleep(1_000)
+        }
+        fail("$what did not reach the page; $last; windows: ${windows()}")
     }
 
     /**
@@ -199,20 +247,26 @@ object Reader {
         val view = activity(scenario).webViewForTest!!
         val origin = IntArray(2)
         instrumentation.runOnMainSync { view.getLocationOnScreen(origin) }
-        readyForInput(scenario)
         val ratio = box.getDouble(2)
         val x = origin[0] + (box.getDouble(0) * ratio).toFloat()
         val y = origin[1] + (box.getDouble(1) * ratio).toFloat()
-        val down = SystemClock.uptimeMillis()
-        touch(MotionEvent.ACTION_DOWN, down, down, x, y)
-        touch(MotionEvent.ACTION_UP, down, down + 60, x, y)
+        delivered(scenario, "tap on $selector at $x,$y") {
+            val down = SystemClock.uptimeMillis()
+            touch(MotionEvent.ACTION_DOWN, down, down, x, y)
+            touch(MotionEvent.ACTION_UP, down, down + 60, x, y)
+        }
     }
 
     private fun touch(action: Int, down: Long, time: Long, x: Float, y: Float) {
         val event = MotionEvent.obtain(down, time, action, x, y, 0)
         event.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
-        instrumentation.sendPointerSync(event)
-        event.recycle()
+        try {
+            instrumentation.sendPointerSync(event)
+        } catch (e: IllegalArgumentException) {
+            throw AssertionError("touch at $x,$y did not reach the app; windows: " + windows(), e)
+        } finally {
+            event.recycle()
+        }
     }
 
     /** Bytes the fixture provider delivered for its last stream of [path]. */
@@ -236,12 +290,13 @@ object Reader {
             " message: (document.getElementById('stateMessage')||{}).textContent," +
             " readerHidden: (document.getElementById('readerPane')||{}).hidden," +
             " counter: (document.getElementById('slideCounter')||{}).textContent," +
-            " touches: window.__touchLog})"
+            " input: window.__inputLog})"
 
-    private const val TOUCH_LOG =
-        "if (window.__touchLog) { window.__touchLog.length = 0; } else { window.__touchLog = [];" +
-            " ['touchstart','touchmove','touchend','touchcancel','keydown'].forEach(function(type){" +
+    /** The page's record of the input it gets, cleared each time. */
+    private const val INPUT_LOG =
+        "if (window.__inputLog) { window.__inputLog.length = 0; } else { window.__inputLog = [];" +
+            " ['touchstart','touchmove','touchend','touchcancel','keydown','keyup'].forEach(function(type){" +
             " document.addEventListener(type, function(e){ var t = (e.changedTouches || [])[0];" +
-            " if (window.__touchLog.length < 40) window.__touchLog.push(type + ' ' + (e.target.id || e.target.className || e.target.tagName) +" +
+            " if (window.__inputLog.length < 40) window.__inputLog.push(type + ' ' + (e.target.id || e.target.className || e.target.tagName) +" +
             " (t ? ' ' + Math.round(t.clientX) + ',' + Math.round(t.clientY) + ' n' + e.touches.length : ' ' + e.key)); }, true); }); } 0"
 }

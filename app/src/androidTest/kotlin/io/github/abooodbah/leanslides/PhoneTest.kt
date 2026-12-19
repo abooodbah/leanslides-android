@@ -113,11 +113,12 @@ class PhoneTest {
             val ratio = box.getDouble(2)
             val x = origin[0] + (box.getDouble(0) * ratio).toFloat()
             val y = origin[1] + (box.getDouble(1) * ratio).toFloat()
-            Reader.readyForInput(scenario)
-            val down = SystemClock.uptimeMillis()
-            touch(MotionEvent.ACTION_DOWN, down, down, x, y)
-            SystemClock.sleep(1200)
-            touch(MotionEvent.ACTION_UP, down, SystemClock.uptimeMillis(), x, y)
+            Reader.delivered(scenario, "long press at $x,$y") {
+                val down = SystemClock.uptimeMillis()
+                touch(MotionEvent.ACTION_DOWN, down, down, x, y)
+                SystemClock.sleep(1200)
+                touch(MotionEvent.ACTION_UP, down, SystemClock.uptimeMillis(), x, y)
+            }
             Reader.waitFor(scenario, "window.getSelection().toString().trim().length > 0")
             val selected = Reader.js(scenario, "window.getSelection().toString()") as String
             assertTrue(selected, "Maple Street community garden".contains(selected.trim()))
@@ -133,11 +134,12 @@ class PhoneTest {
             Reader.waitFor(scenario, "!document.getElementById('findInput').disabled")
             scenario.onActivity { it.webViewForTest!!.requestFocus() }
             Reader.js(scenario, "document.getElementById('stage').focus()")
-            Reader.readyForInput(scenario)
-            val time = SystemClock.uptimeMillis()
             val meta = KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON or KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON
-            Reader.instrumentation.sendKeySync(KeyEvent(time, time, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_C, 0, meta))
-            Reader.instrumentation.sendKeySync(KeyEvent(time, time + 20, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_C, 0, meta))
+            Reader.delivered(scenario, "Ctrl+Shift+C") {
+                val time = SystemClock.uptimeMillis()
+                Reader.instrumentation.sendKeySync(KeyEvent(time, time, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_C, 0, meta))
+                Reader.instrumentation.sendKeySync(KeyEvent(time, time + 20, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_C, 0, meta))
+            }
             Reader.waitFor(scenario, "document.getElementById('statusToast').textContent === 'Slide text copied.'")
             var copied: String? = null
             scenario.onActivity {
@@ -299,7 +301,11 @@ class PhoneTest {
     private fun touch(action: Int, down: Long, time: Long, x: Float, y: Float) {
         val event = MotionEvent.obtain(down, time, action, x, y, 0)
         event.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
-        Reader.instrumentation.sendPointerSync(event)
+        try {
+            Reader.instrumentation.sendPointerSync(event)
+        } catch (e: IllegalArgumentException) {
+            throw AssertionError("touch at $x,$y did not reach the app; windows: " + Reader.windows(), e)
+        }
         event.recycle()
     }
 }
