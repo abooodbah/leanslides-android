@@ -33,6 +33,11 @@ class BottomBarTest {
         prefs.edit().clear().commit()
     }
 
+    /** The icon's opacity, once the page has drawn the button's present state. */
+    private fun iconOpacity(scenario: ActivityScenario<MainActivity>, id: String, expected: String) {
+        Reader.waitFor(scenario, "getComputedStyle(document.getElementById('$id'),'::before').opacity === '$expected'")
+    }
+
     private fun counter(scenario: ActivityScenario<MainActivity>) = Reader.text(scenario, "#slideCounter")
 
     @Test
@@ -102,9 +107,9 @@ class BottomBarTest {
             Reader.waitForDeck(scenario)
             assertEquals("Slide 1 of 5", counter(scenario))
             assertTrue("previous is disabled on the first slide", Reader.js(scenario, "document.getElementById('androidPrevious').disabled") == true)
-            assertEquals("0.4", Page.style(scenario, "#androidPrevious", "opacity", "::before"))
             assertFalse(Reader.js(scenario, "document.getElementById('androidNext').disabled") == true)
-            assertEquals("1", Page.style(scenario, "#androidNext", "opacity", "::before"))
+            iconOpacity(scenario, "androidPrevious", "0.4")
+            iconOpacity(scenario, "androidNext", "1")
             Reader.tap(scenario, "#androidNext")
             Reader.waitFor(scenario, "document.getElementById('slideCounter').textContent === 'Slide 2 of 5'")
             assertFalse(Reader.js(scenario, "document.getElementById('androidPrevious').disabled") == true)
@@ -113,7 +118,7 @@ class BottomBarTest {
             Reader.js(scenario, "document.getElementById('androidNext').click();document.getElementById('androidNext').click();document.getElementById('androidNext').click();document.getElementById('androidNext').click()")
             Reader.waitFor(scenario, "document.getElementById('slideCounter').textContent === 'Slide 5 of 5'")
             assertTrue("next is disabled on the last slide", Reader.js(scenario, "document.getElementById('androidNext').disabled") == true)
-            assertEquals("0.4", Page.style(scenario, "#androidNext", "opacity", "::before"))
+            iconOpacity(scenario, "androidNext", "0.4")
         }
     }
 
