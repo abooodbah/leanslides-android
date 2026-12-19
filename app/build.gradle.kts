@@ -32,7 +32,22 @@ android {
         versionCode = 1
         versionName = "0.1.0-dev"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Phones (arm64-v8a, armeabi-v7a) and the x86_64 emulator CI uses.
+        // Google Play gives each phone only its own ABI from the bundle.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        }
     }
+
+    // The desktop core, built with the NDK: app/src/main/cpp/CMakeLists.txt.
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
+
 
     signingConfigs {
         if (uploadKey != null) {

@@ -1,0 +1,6 @@
+/* Only JNI_OnLoad is exported; it registers the native methods, so no core
+   symbol is visible outside the library. */
+{
+  global: JNI_OnLoad;
+  local: *;
+};
