@@ -11,6 +11,7 @@
   --icon-open-elsewhere: url("/android-open-elsewhere.svg");
   --icon-notes: url("/android-notes.svg");
   --icon-present: url("/android-present.svg");
+  --icon-previous-page: url("/android-previous-page.svg");
 }
 
 .android-sheet,
@@ -21,7 +22,10 @@
   display: none;
 }
 
-.android-step,
+.android-step {
+  display: none;
+}
+
 .android-match {
   display: none;
   flex: 0 0 auto;
@@ -31,7 +35,6 @@
   color: var(--text-primary);
 }
 
-.android-step svg,
 .android-match svg,
 .android-icon-button svg,
 .android-fab svg {
@@ -42,16 +45,10 @@
   stroke-width: 1.6;
 }
 
-.android-step svg,
 .android-match svg,
 .android-icon-button svg {
   width: 16px;
   height: 16px;
-}
-
-.android-step {
-  width: 44px;
-  height: 36px;
 }
 
 .android-match {
@@ -234,11 +231,59 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 var(--space-1);
+  }
+
+  /* The bottom bar is one row: previous slide, the position, next slide.
+     The buttons are icons in targets of 44 by 44 px, like the book reader's
+     chapter row; their words stay in the page for TalkBack and for the
+     language, and are only not drawn. */
+  .status {
+    gap: 4px;
+    padding: 4px 8px;
+  }
+
+  #slideCounter {
+    min-width: 0;
+    flex: 1 1 0;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    text-align: center;
   }
 
   .android-step {
-    display: inline-grid;
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: hidden;
+    color: transparent;
+    font-size: 0;
+  }
+
+  .android-step::before {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 16px;
+    height: 16px;
+    margin: -8px 0 0 -8px;
+    background: var(--text-primary);
+    content: "";
+    -webkit-mask: var(--icon-previous-page) center / 16px 16px no-repeat;
+    mask: var(--icon-previous-page) center / 16px 16px no-repeat;
+  }
+
+  .android-step:disabled::before {
+    opacity: 0.4;
+  }
+
+  #androidNext::before {
+    transform: scaleX(-1);
   }
 
   /* Keyboard shortcuts mean nothing on a phone. */
@@ -445,6 +490,15 @@
 }
 
 @media (forced-colors: active) {
+  .android-step::before {
+    background: ButtonText;
+  }
+
+  .android-step:disabled::before {
+    background: GrayText;
+    opacity: 1;
+  }
+
   .android-sheet,
   .android-fab {
     border: 1px solid CanvasText;

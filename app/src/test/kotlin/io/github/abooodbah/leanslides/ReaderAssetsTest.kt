@@ -46,7 +46,7 @@ class ReaderAssetsTest {
         assertEquals("android/android.css", ReaderAssets.route("$origin/android.css")!!.assetPath)
         assertTrue(File(assets, "android/android-host.js").isFile)
         // The top bar's icons are files of the page's own origin: its policy allows no data addresses.
-        for (icon in listOf("android-open-elsewhere", "android-notes", "android-present")) {
+        for (icon in listOf("android-open-elsewhere", "android-notes", "android-present", "android-previous-page")) {
             val route = ReaderAssets.route("$origin/$icon.svg")!!
             assertEquals("android/$icon.svg", route.assetPath)
             assertEquals("image/svg+xml", route.contentType)
