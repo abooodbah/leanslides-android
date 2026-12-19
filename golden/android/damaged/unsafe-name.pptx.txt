@@ -1,0 +1,1 @@
+index {"ok":false,"errorCode":"unsafe-entry-name","errorMessage":"This presentation contains a part with an unsafe name.","kind":"pptx","sourceBytes":19945}

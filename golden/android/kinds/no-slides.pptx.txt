@@ -1,0 +1,2 @@
+index {"ok":true,"kind":"pptx","sourceBytes":4550,"slideWidth":12192000,"slideHeight":6858000,"slideCount":0,"features":[],"properties":{"title":"No slides","creator":"LeanSlides tests"}}
+details {"slides":[],"features":[]}

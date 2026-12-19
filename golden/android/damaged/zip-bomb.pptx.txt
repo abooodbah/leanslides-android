@@ -1,0 +1,1 @@
+index {"ok":false,"errorCode":"compression-ratio","errorMessage":"A part of this presentation is compressed more than LeanSlides allows.","kind":"pptx","sourceBytes":16378}

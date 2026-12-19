@@ -1,3 +1,4 @@
+import javax.inject.Inject
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -31,7 +32,22 @@ android {
         versionCode = 1
         versionName = "0.1.0-dev"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Phones (arm64-v8a, armeabi-v7a) and the x86_64 emulator CI uses.
+        // Google Play gives each phone only its own ABI from the bundle.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        }
     }
+
+    // The desktop core, built with the NDK: app/src/main/cpp/CMakeLists.txt.
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
+
 
     signingConfigs {
         if (uploadKey != null) {
@@ -94,6 +110,39 @@ android {
         resources {
             excludes += listOf("kotlin/**", "kotlin-tooling-metadata.json", "META-INF/*.kotlin_module")
         }
+    }
+}
+
+// The instrumented tests read every committed test file and its golden
+// answer from the test APK's assets: fixtures/<path> (without the generator
+// scripts) and golden/<path>.txt.
+abstract class TestAssets : DefaultTask() {
+    @get:InputDirectory abstract val fixtures: DirectoryProperty
+    @get:InputDirectory abstract val golden: DirectoryProperty
+    @get:OutputDirectory abstract val output: DirectoryProperty
+    @get:Inject abstract val files: FileSystemOperations
+
+    @TaskAction
+    fun copy() {
+        files.sync {
+            from(fixtures) {
+                exclude("**/*.py")
+                into("fixtures")
+            }
+            from(golden) { into("golden") }
+            into(output)
+        }
+    }
+}
+
+val testAssets = tasks.register<TestAssets>("testAssets") {
+    fixtures.set(rootProject.layout.projectDirectory.dir("fixtures"))
+    golden.set(rootProject.layout.projectDirectory.dir("golden"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.androidTest?.sources?.assets?.addGeneratedSourceDirectory(testAssets, TestAssets::output)
     }
 }
 

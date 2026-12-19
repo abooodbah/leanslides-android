@@ -39,9 +39,29 @@ skeleton app.
 | `app/src/main/res/drawable/ic_launcher_foreground.xml` | `site/assets/leanslides-icon.svg` | drawn as a vector without its dark square |
 | `app/src/main/res/values-zh-rCN/strings.xml`, `values-ja/strings.xml` | `assets/i18n.js` | the same words for the same keys |
 
-The core, the reader page, the host contract and the tests come in the next
-steps. `scripts/update-core.sh` (with the core) copies them from a desktop
-checkout, so a later desktop release can be brought in the same way.
+| `app/src/main/cpp/core/*` | `src/core/*` (not its `CMakeLists.txt`) | none |
+| `app/src/main/cpp/third_party/miniz/*`, `pugixml/*` | `third_party/miniz/*`, `third_party/pugixml/*` | none |
+| `native-tests/desktop/*` | `tests/core/CoreTests.cpp`, `ModelTests.cpp`, `TestZip.cpp`, `TestZip.h` | none |
+| `fixtures/desktop/tests/hosts/fixtures/*` | `tests/hosts/fixtures/*` | none |
+| `fixtures/desktop/docs/images/screenshot-source/*` | `docs/images/screenshot-source/community-garden-plan.pptx`, `make-demo-deck.py` | none |
+
+`scripts/update-core.sh DESKTOP_CHECKOUT` makes these copies and writes
+`third_party/desktop-files.sha256`. CI checks every copy against it. To take
+a later desktop release, run it on that release's checkout, then
+`scripts/make-goldens.sh` on the same checkout, and review the golden diff.
+
+The desktop's test decks are used as committed there, checked by SHA-256,
+not made again here: the desktop made them on Windows, and the same script
+on Linux writes a different ZIP "made by" field. The Android-only decks in
+`fixtures/android/` are made by `scripts/make-test-decks.py`; CI makes them
+again and compares entry by entry.
+
+The app's own native build files are new: `app/src/main/cpp/CMakeLists.txt`
+and `app/src/main/cpp/jni/`. They follow the skeleton's pattern (one shared
+library, a version script that exports only `JNI_OnLoad`, natives registered
+by name) but none of the skeleton's native code is used.
+
+The reader page and the host contract come in the next step.
 
 ## Not at the tag
 

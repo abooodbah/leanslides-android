@@ -1,0 +1,161 @@
+// The JNI layer between io.github.abooodbah.leanslides.NativeCore and the
+// desktop core. Every JSON answer and every string crosses as UTF-8 bytes
+// (Java's "modified UTF-8" would change characters outside the BMP), so the
+// Kotlin side gets exactly the bytes the desktop core writes.
+//
+// A deck handle is a heap-allocated shared_ptr<Presentation>. The Kotlin side
+// never calls into a handle after closing it (Deck.kt holds a lock for that);
+// the core's own mutex makes concurrent calls on one open deck safe.
+//
+// No C++ exception crosses into Java: each entry point catches everything
+// and answers as the core does for a file it cannot read.
+
+#include <jni.h>
+
+#include <memory>
+#include <new>
+#include <string>
+
+#include "core/Links.h"
+#include "core/SlideCore.h"
+
+namespace {
+
+namespace core = leanslides::core;
+using Handle = std::shared_ptr<core::Presentation>;
+
+constexpr const char* kClass = "io/github/abooodbah/leanslides/NativeCore";
+
+Handle* FromLong(jlong handle) {
+    return reinterpret_cast<Handle*>(static_cast<intptr_t>(handle));
+}
+
+std::string FromBytes(JNIEnv* env, jbyteArray array) {
+    if (array == nullptr) return {};
+    const jsize length = env->GetArrayLength(array);
+    std::string bytes(static_cast<std::size_t>(length), '\0');
+    if (length > 0) env->GetByteArrayRegion(array, 0, length, reinterpret_cast<jbyte*>(&bytes[0]));
+    return bytes;
+}
+
+// Returns null when Java cannot allocate the array; the pending
+// OutOfMemoryError then reaches the caller.
+jbyteArray ToBytes(JNIEnv* env, const std::string& bytes) {
+    if (bytes.size() > static_cast<std::size_t>(INT32_MAX)) return nullptr;
+    const jsize length = static_cast<jsize>(bytes.size());
+    jbyteArray array = env->NewByteArray(length);
+    if (array != nullptr && length > 0) {
+        env->SetByteArrayRegion(array, 0, length, reinterpret_cast<const jbyte*>(bytes.data()));
+    }
+    return array;
+}
+
+void SetSlot(JNIEnv* env, jobjectArray slots, jsize index, const std::string& bytes) {
+    if (slots == nullptr || env->GetArrayLength(slots) <= index) return;
+    jbyteArray value = ToBytes(env, bytes);
+    if (value == nullptr) return;
+    env->SetObjectArrayElement(slots, index, value);
+    env->DeleteLocalRef(value);
+}
+
+// open(bytes, report[1]) -> handle or 0. report[0] gets the index JSON when
+// there is a deck to show, otherwise the core's failure report.
+jlong Open(JNIEnv* env, jclass, jbyteArray input, jobjectArray report) {
+    try {
+        std::string bytes = FromBytes(env, input);
+        core::OpenResult result = core::OpenPresentationBytes(std::move(bytes));
+        if (!result.ok || !result.presentation) {
+            SetSlot(env, report, 0, core::FailureJson(result));
+            return 0;
+        }
+        SetSlot(env, report, 0, result.presentation->IndexJson());
+        return static_cast<jlong>(reinterpret_cast<intptr_t>(new Handle(std::move(result.presentation))));
+    } catch (...) {
+        core::OpenResult failed;
+        failed.errorCode = "read-failed";
+        failed.errorMessage = "LeanSlides could not read this presentation.";
+        try {
+            SetSlot(env, report, 0, core::FailureJson(failed));
+        } catch (...) {
+        }
+        return 0;
+    }
+}
+
+jint SlideCount(JNIEnv*, jclass, jlong handle) {
+    if (handle == 0) return 0;
+    const std::size_t count = (*FromLong(handle))->SlideCount();
+    return count > static_cast<std::size_t>(INT32_MAX) ? INT32_MAX : static_cast<jint>(count);
+}
+
+// slide(handle, index, error[1]) -> JSON, or null with error[0] = the code.
+jbyteArray Slide(JNIEnv* env, jclass, jlong handle, jint index, jobjectArray error) {
+    std::string code = "read-failed";
+    try {
+        std::string json;
+        if (handle != 0 && index >= 0 &&
+            (*FromLong(handle))->SlideJson(static_cast<std::size_t>(index), json, code)) {
+            return ToBytes(env, json);
+        }
+    } catch (...) {
+        code = "read-failed";
+    }
+    SetSlot(env, error, 0, code);
+    return nullptr;
+}
+
+jbyteArray Details(JNIEnv* env, jclass, jlong handle) {
+    try {
+        if (handle != 0) return ToBytes(env, (*FromLong(handle))->DetailsJson());
+    } catch (...) {
+    }
+    return nullptr;
+}
+
+// media(handle, id, type[1]) -> bytes, or null when the core refuses.
+jbyteArray Media(JNIEnv* env, jclass, jlong handle, jbyteArray id, jobjectArray type) {
+    try {
+        std::string body;
+        std::string contentType;
+        if (handle != 0 && (*FromLong(handle))->Media(FromBytes(env, id), body, contentType)) {
+            SetSlot(env, type, 0, contentType);
+            return ToBytes(env, body);
+        }
+    } catch (...) {
+    }
+    return nullptr;
+}
+
+void Close(JNIEnv*, jclass, jlong handle) {
+    delete FromLong(handle);
+}
+
+jbyteArray NormalizeLink(JNIEnv* env, jclass, jbyteArray href) {
+    try {
+        const auto link = core::NormalizeExternalLink(FromBytes(env, href));
+        if (link) return ToBytes(env, *link);
+    } catch (...) {
+    }
+    return nullptr;
+}
+
+const JNINativeMethod kMethods[] = {
+    {const_cast<char*>("open"), const_cast<char*>("([B[[B)J"), reinterpret_cast<void*>(Open)},
+    {const_cast<char*>("slideCount"), const_cast<char*>("(J)I"), reinterpret_cast<void*>(SlideCount)},
+    {const_cast<char*>("slide"), const_cast<char*>("(JI[[B)[B"), reinterpret_cast<void*>(Slide)},
+    {const_cast<char*>("details"), const_cast<char*>("(J)[B"), reinterpret_cast<void*>(Details)},
+    {const_cast<char*>("media"), const_cast<char*>("(J[B[[B)[B"), reinterpret_cast<void*>(Media)},
+    {const_cast<char*>("close"), const_cast<char*>("(J)V"), reinterpret_cast<void*>(Close)},
+    {const_cast<char*>("normalizeLink"), const_cast<char*>("([B)[B"), reinterpret_cast<void*>(NormalizeLink)},
+};
+
+}  // namespace
+
+extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM* vm, void*) {
+    JNIEnv* env = nullptr;
+    if (vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK) return JNI_ERR;
+    jclass type = env->FindClass(kClass);
+    if (type == nullptr) return JNI_ERR;
+    if (env->RegisterNatives(type, kMethods, sizeof(kMethods) / sizeof(kMethods[0])) != JNI_OK) return JNI_ERR;
+    return JNI_VERSION_1_6;
+}

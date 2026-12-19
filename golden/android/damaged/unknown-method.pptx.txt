@@ -1,0 +1,1 @@
+index {"ok":false,"errorCode":"corrupt-zip","errorMessage":"This presentation uses a compression method LeanSlides does not support.","kind":"pptx","sourceBytes":19837}

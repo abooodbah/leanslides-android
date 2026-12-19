@@ -23,19 +23,22 @@ file comes from.
 
 ## Done
 
-Nothing merged yet.
+- Step 1, pull request #1, merged as 52eddc9. 8 JVM tests, 6 instrumented
+  tests on API 26 and API 34.
 
 ## In progress
 
-Step 1, `slides/skeleton`.
+Step 2, `slides/core`, pull request #2.
 
 ## Remaining
 
-Steps 2 to 6.
+Steps 3 to 6.
 
 ## Known gaps
 
-None recorded yet.
+- The branch `slides/mutation-check` (used for two CI mutation runs in step
+  1) is still on GitHub; deleting it from here was refused.
+- Merge commits made through the API have GitHub as committer.
 
 ## Measured numbers
 
@@ -47,3 +50,10 @@ None yet. Measurement starts with the reader page (step 3).
 - The oldest WebView supported is 88 (docs/SPEC.md section 7).
 - MIME types for the macro-enabled files are declared as registered and in
   lower case, with lint's lower-case check switched off for those filters.
+- The JVM tests always run (`outputs.upToDateWhen { false }`): they read
+  files Gradle does not track, and a stale pass hid every mutation once.
+- The core is compiled with `-O2 -ffp-contract=off` on every build type, on
+  the phone and in the host checks, so slide numbers round as on the
+  desktop.
+- JSON crosses JNI as UTF-8 bytes, never as Java strings, so the bytes are
+  exactly the desktop core's.
