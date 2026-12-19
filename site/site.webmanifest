@@ -1,7 +1,7 @@
 {
   "name": "LeanSlides for Android",
   "short_name": "LeanSlides",
-  "description": "A read-only viewer for PowerPoint files on Android.",
+  "description": "A read-only viewer for PowerPoint files on Android, in a closed test on Google Play.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#faf9f7",

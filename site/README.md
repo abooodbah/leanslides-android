@@ -7,10 +7,9 @@ request that touches it, and deploys this folder to
 https://abooodbah.github.io/leanslides-android/ when run by hand, once GitHub
 Pages is turned on for the repository.
 
-Until the first release, the page offers nothing to install: no Google Play
-tester page and no download. `validate.mjs` holds `RELEASED = false` and
-checks that. The pull request that follows the first release turns it on and
-adds the closed-test sign-up steps.
+Since v0.1.0 the page signs people up for the closed test on Google Play and
+links the releases page, which has the APK. `validate.mjs` holds
+`RELEASED = true` and checks the sign-up order.
 
 ## Preview
 
