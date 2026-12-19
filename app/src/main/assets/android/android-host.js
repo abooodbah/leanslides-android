@@ -261,6 +261,16 @@
   // Each control drives the desktop's own button or keyboard shortcut, so
   // the reader's behaviour stays the desktop's. Labels are the desktop's
   // words for the same actions.
+  //
+  // On a phone (pages up to 760 px wide) the toolbar is two rows, as in
+  // the document reader. The theme, settings, other-app and Open buttons move up beside
+  // the file name; Find, Notes, Copy and Present share the second row
+  // (android.css). The slide thumbnails are not a strip: the round button at
+  // the bottom right opens them in a sheet, as LeanMark and the document reader open
+  // their contents. The pane itself moves into the sheet, so the reader's
+  // own code still draws each thumbnail only as it comes into view.
+
+  var SVG = "http://www.w3.org/2000/svg";
 
   function t(key, values) {
     var api = window.LeanSlidesStrings;
@@ -275,10 +285,10 @@
   }
 
   function icon(path) {
-    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    var svg = document.createElementNS(SVG, "svg");
     svg.setAttribute("viewBox", "0 0 16 16");
     svg.setAttribute("aria-hidden", "true");
-    var shape = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    var shape = document.createElementNS(SVG, "path");
     shape.setAttribute("d", path);
     svg.appendChild(shape);
     return svg;
@@ -293,86 +303,225 @@
     (options && options.target ? options.target : document).dispatchEvent(new KeyboardEvent("keydown", init));
   }
 
-  var MENU = [
-    { action: "notes", label: function () { return t("notes.button"); }, run: function () { byId("notesButton").click(); } },
-    { action: "present", label: function () { return t("present.button"); }, run: function () { byId("presentButton").click(); } },
-    { action: "copy", label: function () { return t("shortcut.copy"); },
-      run: function () { press("C", { ctrlKey: true, shiftKey: true }); } },
-    { action: "editor", label: function () { return t("editor.android"); }, run: function () { byId("editorButton").click(); } },
-    { action: "open", label: function () { return t("open.button"); }, run: function () { byId("openButton").click(); } },
-    { action: "settings", label: function () { return t("settings.title"); }, run: function () { byId("settingsButton").click(); } }
-  ];
-  var DOCUMENT_ACTIONS = ["notes", "present", "copy", "editor"];
+  function afterNextFrame(callback) {
+    window.requestAnimationFrame(function () { window.requestAnimationFrame(callback); });
+  }
 
-  var menuButton = null;
-  var menu = null;
+  var phone = window.matchMedia ? window.matchMedia("(max-width: 760px)") : { matches: false };
 
-  function closeMenu() {
-    if (!menu || menu.hidden) return false;
-    menu.hidden = true;
-    menuButton.setAttribute("aria-expanded", "false");
+  // The sheet that is open, if any, and the button that opened it.
+  var sheet = null;
+  var returnFocus = null;
+  var slidesButton = null;
+  var copyButton = null;
+
+  function closeSheet(restoreFocus) {
+    if (!sheet) return false;
+    var closing = sheet;
+    sheet = null;
+    closing.element.hidden = true;
+    closing.scrim.hidden = true;
+    closing.button.setAttribute("aria-expanded", "false");
+    delete document.documentElement.dataset.sheet;
+    var target = returnFocus;
+    returnFocus = null;
+    if (restoreFocus && target && target.isConnected) target.focus({ preventScroll: true });
+    reportBack();
     return true;
   }
 
-  function openMenu() {
-    var hasDocument = document.documentElement.hasAttribute("data-has-document");
-    Array.prototype.forEach.call(menu.children, function (item) {
-      var action = item.dataset.action;
-      item.hidden = (DOCUMENT_ACTIONS.indexOf(action) >= 0 && !hasDocument) ||
-        (action === "editor" && byId("editorButton").hidden);
-    });
-    // Under the button, at the right edge.
-    menu.style.top = Math.round(menuButton.getBoundingClientRect().bottom + 4) + "px";
-    menu.hidden = false;
-    menuButton.setAttribute("aria-expanded", "true");
+  function openSheet(opening) {
+    if (sheet === opening) return;
+    closeSheet(false);
+    sheet = opening;
+    returnFocus = opening.button;
+    opening.element.hidden = false;
+    opening.scrim.hidden = false;
+    opening.button.setAttribute("aria-expanded", "true");
+    document.documentElement.dataset.sheet = opening.name;
+    reportBack();
+    opening.opened();
   }
 
+  function makeSheet(name, button, opened) {
+    var scrim = el("div", { class: "android-scrim" });
+    scrim.hidden = true;
+    var element = el("section", { class: "android-sheet", id: name + "Sheet", role: "dialog", "aria-modal": "true",
+      "aria-labelledby": name + "SheetTitle" });
+    element.hidden = true;
+    var heading = el("h2", { id: name + "SheetTitle" });
+    var close = el("button", { type: "button", class: "android-sheet-close" }, [icon("M4 4l8 8M12 4l-8 8")]);
+    element.appendChild(el("div", { class: "android-sheet-head" }, [heading, close]));
+    document.body.appendChild(scrim);
+    document.body.appendChild(element);
+    var made = { name: name, element: element, scrim: scrim, heading: heading, close: close, button: button, opened: opened };
+    scrim.addEventListener("click", function () { closeSheet(true); });
+    close.addEventListener("click", function () { closeSheet(true); });
+    button.setAttribute("aria-haspopup", "dialog");
+    button.setAttribute("aria-expanded", "false");
+    button.setAttribute("aria-controls", element.id);
+    button.addEventListener("click", function () {
+      if (sheet === made) closeSheet(true);
+      else openSheet(made);
+    });
+    return made;
+  }
+
+  // Two columns of thumbnails. The reader draws each at a fixed 168 px, so
+  // the sheet scales them (CSS zoom) to the room the two columns have.
+  var THUMB_WIDTH = 168;
+
+  function fitThumbs() {
+    var list = byId("thumbList");
+    if (!list) return;
+    var width = list.clientWidth;
+    if (!width) return;
+    var style = window.getComputedStyle(list);
+    var gap = parseFloat(style.columnGap) || 0;
+    var inner = width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    var column = (inner - gap) / 2 - 8;
+    list.style.setProperty("--thumb-zoom", String(Math.max(0.5, Math.min(1.3, column / THUMB_WIDTH))));
+  }
+
+  // The current slide in the middle of the sheet's list.
+  function showCurrentThumb() {
+    var thumbs = byId("thumbs");
+    var current = byId("thumbList") && byId("thumbList").querySelector("[aria-current='true']");
+    if (!thumbs || !current) return null;
+    var top = current.getBoundingClientRect().top - thumbs.getBoundingClientRect().top + thumbs.scrollTop;
+    thumbs.scrollTop = Math.max(0, top - (thumbs.clientHeight - current.offsetHeight) / 2);
+    return current;
+  }
+
+  function setUpSlidesSheet(statusBar) {
+    var thumbs = byId("thumbs");
+    var list = byId("thumbList");
+    var pane = byId("readerPane");
+    if (!thumbs || !list || !pane || !statusBar) return null;
+    slidesButton = el("button", { id: "slidesButton", class: "android-fab", type: "button" },
+      [icon("M2 4h12M2 8h12M2 12h8")]);
+    statusBar.appendChild(slidesButton);
+    var made = makeSheet("slides", slidesButton, function () {
+      fitThumbs();
+      var current = showCurrentThumb();
+      var first = current ? current.firstElementChild : made.close;
+      first.focus({ preventScroll: true });
+    });
+    function update() {
+      slidesButton.hidden = !list.childElementCount;
+      if (slidesButton.hidden && sheet === made) closeSheet(false);
+    }
+    new MutationObserver(update).observe(list, { childList: true });
+    update();
+    // A tapped thumbnail: the reader's own handler has gone to the slide
+    // (it was registered first); the sheet gives way to it.
+    list.addEventListener("click", function (event) {
+      if (sheet === made && event.target.closest && event.target.closest(".thumb")) closeSheet(false);
+    });
+    var home = pane;
+    function place() {
+      if (phone.matches) {
+        if (thumbs.parentNode !== made.element) made.element.appendChild(thumbs);
+      } else {
+        if (sheet === made) closeSheet(false);
+        if (thumbs.parentNode !== home) home.insertBefore(thumbs, home.firstChild);
+      }
+    }
+    place();
+    return { place: place, sheet: made };
+  }
+
+  // The label of each control, in the page's language; again after every
+  // change of language.
   function label() {
-    if (!menuButton) return;
-    menuButton.setAttribute("aria-label", t("toolbar.label"));
-    menuButton.title = t("toolbar.label");
-    Array.prototype.forEach.call(menu.children, function (item, index) { item.textContent = MENU[index].label(); });
+    if (!slidesButton || !slidesSheet) return;
+    var slides = t("thumbs.label");
+    slidesButton.setAttribute("aria-label", slides);
+    slidesButton.title = slides;
+    slidesSheet.heading.textContent = slides;
+    slidesSheet.close.setAttribute("aria-label", t("close.escTitle"));
+    slidesSheet.close.title = t("close.escTitle");
+    copyButton.setAttribute("aria-label", t("shortcut.copy"));
+    copyButton.title = t("shortcut.copy");
     byId("androidPrevious").setAttribute("aria-label", t("shortcut.previousSlide"));
     byId("androidNext").setAttribute("aria-label", t("shortcut.nextSlide"));
+    var settingsName = t("settings.title");
+    var gear = byId("settingsButton");
+    if (gear && gear.getAttribute("aria-label") !== settingsName) {
+      gear.setAttribute("aria-label", settingsName);
+      gear.title = settingsName;
+    }
     byId("androidFindPrevious").setAttribute("aria-label", t("shortcut.previousMatch"));
     byId("androidFindNext").setAttribute("aria-label", t("shortcut.nextMatch"));
   }
 
+  var slidesSheet = null;
+
+  // A slide taller than wide fitted on the stage can reach the round button;
+  // the stage then keeps the button's room clear (android.css).
+  function watchSlideShape() {
+    var stage = byId("stage");
+    if (!stage) return;
+    var root = document.documentElement;
+    function check() {
+      var frame = stage.firstElementChild;
+      var tall = !!(frame && frame.dataset.width && Number(frame.dataset.height) > Number(frame.dataset.width));
+      if (tall === root.hasAttribute("data-tall-slide")) return;
+      root.toggleAttribute("data-tall-slide", tall);
+      refit();
+    }
+    // The reader fits the slide to the stage's height when it hears a
+    // resize; the stage's height changes with the margin, so say it again
+    // once the new height has settled.
+    function refit() {
+      window.dispatchEvent(new Event("resize"));
+      window.requestAnimationFrame(function () {
+        window.requestAnimationFrame(function () { window.dispatchEvent(new Event("resize")); });
+      });
+    }
+    var height = stage.clientHeight;
+    if (window.ResizeObserver) {
+      new ResizeObserver(function () {
+        if (stage.clientHeight === height) return;
+        height = stage.clientHeight;
+        window.dispatchEvent(new Event("resize"));
+      }).observe(stage);
+    }
+    new MutationObserver(check).observe(stage, { childList: true, attributes: true, subtree: true,
+      attributeFilter: ["data-width", "data-height"] });
+    check();
+  }
+
+  // While Find has text its match count and buttons need the room the
+  // Notes, Copy and Present buttons take.
+  function watchFind(find) {
+    var root = document.documentElement;
+    function sync() { root.toggleAttribute("data-finding", find.value.length > 0); }
+    find.addEventListener("input", sync);
+    find.addEventListener("change", sync);
+    find.addEventListener("keyup", sync);
+    var count = byId("findCount");
+    if (count) new MutationObserver(sync).observe(count, { childList: true, characterData: true, subtree: true });
+    sync();
+  }
+
   function addControls() {
     var toolbar = document.querySelector(".toolbar");
+    var identity = document.querySelector(".identity");
     var settings = byId("settingsButton");
-    if (!toolbar || !settings) return;
+    var statusBar = document.querySelector(".status");
+    if (!toolbar || !identity || !settings || !statusBar) return;
 
-    // The menu: on a phone the toolbar's buttons move into it (android.css).
-    menuButton = el("button", { id: "androidMenuButton", class: "button button-ghost button-icon", type: "button",
-      "aria-haspopup": "menu", "aria-expanded": "false", "aria-controls": "androidMenu" },
-      [icon("M7.4 3.5h1.2M7.4 8h1.2M7.4 12.5h1.2")]);
-    menu = el("div", { id: "androidMenu", class: "android-menu", role: "menu" });
-    menu.hidden = true;
-    MENU.forEach(function (entry) {
-      var item = el("button", { type: "button", role: "menuitem", "data-action": entry.action });
-      item.addEventListener("click", function () {
-        closeMenu();
-        entry.run();
-      });
-      menu.appendChild(item);
-    });
-    toolbar.appendChild(menuButton);
-    document.body.appendChild(menu);
-    menuButton.addEventListener("click", function () {
-      if (menu.hidden) openMenu();
-      else closeMenu();
-    });
-    document.addEventListener("pointerdown", function (event) {
-      if (!menu.hidden && !menu.contains(event.target) && !menuButton.contains(event.target)) closeMenu();
-    }, true);
-    menu.addEventListener("keydown", function (event) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        closeMenu();
-        menuButton.focus();
-      }
-    });
+    // The first row's buttons: they keep their ids and handlers, and move
+    // back into the toolbar when the page is wider than a phone.
+    var moved = ["themeButton", "settingsButton", "editorButton", "openButton"].map(byId).filter(Boolean);
+    var actions = el("div", { class: "phone-actions", role: "group" });
+
+    // Copy the slide's text: the desktop has the shortcut only.
+    copyButton = el("button", { id: "androidCopyButton", class: "button button-ghost android-icon-button doc-control",
+      type: "button" }, [icon("M5.5 5.5h7a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1zM11 3.5V3a1 1 0 0 0-1-1H3.5a1 1 0 0 0-1 1v6.5a1 1 0 0 0 1 1H4")]);
+    copyButton.addEventListener("click", function () { press("C", { ctrlKey: true, shiftKey: true }); });
+    toolbar.insertBefore(copyButton, byId("presentButton"));
 
     // Previous and next slide, beside the slide counter.
     var counter = byId("slideCounter");
@@ -394,15 +543,62 @@
     });
     findPrevious.addEventListener("click", function () { press("Enter", { shiftKey: true, target: find }); });
     findNext.addEventListener("click", function () { press("Enter", { target: find }); });
-    find.parentNode.appendChild(findPrevious);
-    find.parentNode.appendChild(findNext);
+    var field = find.closest(".search-field") || find.parentNode;
+    field.parentNode.insertBefore(findNext, field.nextSibling);
+    field.parentNode.insertBefore(findPrevious, findNext);
+    watchFind(find);
+
+    var slides = setUpSlidesSheet(statusBar);
+    slidesSheet = slides ? slides.sheet : null;
+
+    function place() {
+      if (phone.matches) {
+        moved.forEach(function (button) { actions.appendChild(button); });
+        if (!actions.parentNode) identity.parentNode.insertBefore(actions, identity.nextSibling);
+      } else if (actions.parentNode) {
+        moved.forEach(function (button) { toolbar.appendChild(button); });
+        actions.parentNode.removeChild(actions);
+      }
+      if (slides) slides.place();
+    }
+    place();
+    if (phone.addEventListener) phone.addEventListener("change", place);
+    else if (phone.addListener) phone.addListener(place);
 
     label();
     new MutationObserver(label).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+    // The reader sets the settings button's name again with its language.
+    new MutationObserver(label).observe(settings, { attributes: true, attributeFilter: ["aria-label", "title"] });
+    watchSlideShape();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addControls);
   else addControls();
+
+  // Escape closes an open sheet, and Tab goes round the sheet's controls
+  // only: the page behind it is dimmed and out of reach, as for a finger.
+  var FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex='-1'])";
+
+  document.addEventListener("keydown", function (event) {
+    if (!sheet) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      closeSheet(true);
+    } else if (event.key === "Tab" && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      var targets = Array.prototype.filter.call(sheet.element.querySelectorAll(FOCUSABLE), function (node) {
+        return node.getClientRects().length > 0;
+      });
+      if (!targets.length) return;
+      var index = targets.indexOf(document.activeElement);
+      var step = event.shiftKey
+        ? targets[index <= 0 ? targets.length - 1 : index - 1]
+        : targets[index < 0 || index === targets.length - 1 ? 0 : index + 1];
+      event.preventDefault();
+      event.stopPropagation();
+      step.focus();
+    }
+  }, true);
 
   // ------------------------------------------------------ back
 
@@ -414,7 +610,7 @@
       byId("linkCancel").click();
       return true;
     }
-    if (closeMenu()) return true;
+    if (closeSheet(true)) return true;
     var settings = byId("settingsPanel");
     if (settings && !settings.hidden) {
       byId("settingsClose").click();
@@ -435,7 +631,7 @@
   function somethingOpen() {
     var dialog = byId("linkDialog");
     var settings = byId("settingsPanel");
-    return !!((dialog && !dialog.hidden) || (menu && !menu.hidden) || (settings && !settings.hidden) ||
+    return !!((dialog && !dialog.hidden) || sheet || (settings && !settings.hidden) ||
       document.documentElement.hasAttribute("data-presenting"));
   }
 
@@ -449,7 +645,7 @@
   function watchBack() {
     var observer = new MutationObserver(reportBack);
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-presenting"] });
-    ["linkDialog", "settingsPanel", "androidMenu"].forEach(function (id) {
+    ["linkDialog", "settingsPanel"].forEach(function (id) {
       var node = byId(id);
       if (node) observer.observe(node, { attributes: true, attributeFilter: ["hidden"] });
     });

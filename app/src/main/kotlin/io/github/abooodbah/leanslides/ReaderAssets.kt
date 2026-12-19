@@ -18,10 +18,13 @@ object ReaderAssets {
     /** The desktop's reader files, copied unchanged by scripts/update-core.sh. */
     const val READER_ROOT = "reader"
 
-    /** The app's own two files, which the page gets in addition (see [page]). */
+    /** The app's own files, which the page gets in addition (see [page]): the host script, the stylesheet and three icons. */
     private val androidFiles = mapOf(
         "android-host.js" to "android/android-host.js",
         "android.css" to "android/android.css",
+        "android-open-elsewhere.svg" to "android/android-open-elsewhere.svg",
+        "android-notes.svg" to "android/android-notes.svg",
+        "android-present.svg" to "android/android-present.svg",
     )
 
     private val types = listOf(

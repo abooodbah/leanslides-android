@@ -1,144 +1,29 @@
 /* The Android host's additions to the desktop reader's stylesheet, loaded
-   after reader.css. The desktop's narrow-window rules already apply on a
-   phone; these change only what a touch screen needs. */
+   after reader.css. Phones are pages up to 760 px wide. There the layout
+   follows the document reader for Android: a top bar of two rows, a round button at the
+   bottom right that opens a sheet, and a settings sheet. Wider pages keep
+   the desktop's layout. */
 
-/* Thumbnails: the desktop hides them below 760 px. On a phone they become
-   a strip under the slide, drawn smaller, that scrolls sideways. */
-@media (max-width: 760px) {
-  .reader {
-    flex-direction: column;
-  }
-
-  .thumbs {
-    display: block;
-    order: 2;
-    width: auto;
-    height: auto;
-    overflow-x: auto;
-    overflow-y: hidden;
-    border-top: 1px solid var(--border);
-    border-right: 0;
-    zoom: 0.6;
-  }
-
-  .thumb-list {
-    display: flex;
-    width: max-content;
-    padding: var(--space-2) var(--space-3);
-    gap: var(--space-2);
-  }
-
-  .thumb-button {
-    flex-direction: column;
-    align-items: center;
-    padding: var(--space-1);
-  }
-
-  .thumb-number {
-    width: auto;
-    text-align: center;
-  }
-
-  .stage {
-    padding: 12px;
-  }
+:root {
+  /* Drawn like the reader's other icons: 16 px, a 1.6 stroke, round ends.
+     They are files, not data addresses: the page's policy allows images
+     from its own origin only. */
+  --icon-open-elsewhere: url("/android-open-elsewhere.svg");
+  --icon-notes: url("/android-notes.svg");
+  --icon-present: url("/android-present.svg");
 }
 
-/* Touch targets: at least 44 px high on a phone. */
-@media (pointer: coarse) {
-  .button,
-  .zoom-step,
-  .zoom-value,
-  .panel-button,
-  .icon-button,
-  .settings-choice {
-    min-height: 44px;
-  }
-}
-
-/* The top bar on a phone. The desktop hides the file name below 560 px;
-   on a phone it stays, on its own line, cut with an ellipsis, so the
-   reader always says which file is open. */
-@media (max-width: 560px) {
-  .identity {
-    flex: 1 1 100%;
-    min-width: 0;
-  }
-
-  .file-copy {
-    display: block;
-    min-width: 0;
-  }
-
-  .file-copy strong {
-    display: block;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-
-/* The app's version, under the settings. */
-.settings-version {
-  margin: var(--space-4) 0 0;
-  color: var(--text-secondary);
-  font-size: 13px;
-}
-
-/* Keyboard shortcuts mean nothing on a touch screen without a keyboard. */
-@media (hover: none) and (pointer: coarse) {
-  .settings-label[data-i18n="settings.shortcuts"],
-  .shortcut-list {
-    display: none;
-  }
-}
-
-/* The phone's controls (android-host.js). The menu button, the menu, the
-   previous and next buttons beside the slide counter, and the previous and
-   next match buttons in the find field. */
-#androidMenuButton {
+.android-sheet,
+.android-scrim,
+.android-fab,
+.phone-actions,
+#androidCopyButton {
   display: none;
-}
-
-.android-menu {
-  position: fixed;
-  z-index: 40;
-  right: var(--space-3);
-  display: flex;
-  min-width: 200px;
-  max-width: calc(100vw - 2 * var(--space-3));
-  flex-direction: column;
-  padding: var(--space-1) 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 14%);
-}
-
-.android-menu[hidden] {
-  display: none;
-}
-
-.android-menu button {
-  min-height: 44px;
-  padding: 0 var(--space-4);
-  border: 0;
-  background: transparent;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 15px;
-  text-align: start;
-}
-
-.android-menu button:focus-visible,
-.android-menu button:active {
-  background: var(--surface-hover);
 }
 
 .android-step,
 .android-match {
-  display: inline-grid;
+  display: none;
   flex: 0 0 auto;
   place-items: center;
   border: 0;
@@ -148,18 +33,20 @@
 
 .android-step svg,
 .android-match svg,
-#androidMenuButton svg {
-  width: 16px;
-  height: 16px;
+.android-icon-button svg,
+.android-fab svg {
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 1.8;
+  stroke-width: 1.6;
 }
 
-#androidMenuButton svg {
-  stroke-width: 3;
+.android-step svg,
+.android-match svg,
+.android-icon-button svg {
+  width: 16px;
+  height: 16px;
 }
 
 .android-step {
@@ -168,22 +55,182 @@
 }
 
 .android-match {
-  width: 36px;
-  height: 100%;
+  width: 40px;
+  height: 40px;
 }
 
-.search-field input:placeholder-shown ~ .android-match {
-  display: none;
+/* The app's version, under the settings. */
+.settings-version {
+  margin: var(--space-4) 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
 }
 
-/* On a wide screen the keyboard and the thumbnails do this. */
-.android-step {
-  display: none;
+/* Touch targets outside the top bar: at least 44 px. The top bar's buttons
+   are 40 px, as in the document reader. */
+@media (pointer: coarse) {
+  .panel-button,
+  .settings-choice,
+  .state-actions .button,
+  .link-actions .button,
+  .icon-button,
+  .link-button,
+  .recent-item {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
+/* The phone's top bar: two rows. The theme, settings, other-app and Open
+   buttons move up beside the file name (android-host.js); Find, Notes, Copy
+   and Present share the second row. The zoom buttons stay off: pinch and
+   double tap zoom. */
 @media (max-width: 760px) {
+  .topbar {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px 12px;
+  }
+
+  .wordmark {
+    display: none;
+  }
+
+  /* The desktop page hides the file name below 560 px and the theme button
+     below 760 px. On a phone the name and the theme's dot stay beside the
+     other actions. */
+  .file-copy {
+    display: flex;
+  }
+
+  .phone-actions #themeButton {
+    display: inline-flex;
+  }
+
+  .identity {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .file-copy,
+  .file-copy strong {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .phone-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .phone-actions .button {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .toolbar {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .search-field {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 88px;
+  }
+
+  #findCount:empty {
+    min-width: 0;
+    padding-right: 0;
+  }
+
+  .zoom {
+    display: none;
+  }
+
+  .stage {
+    padding: 12px;
+  }
+
+  /* The theme button shows its dot only and "Open in another app" an icon,
+     so the controls and the file name fit. Each button keeps its name:
+     TalkBack reads "Theme: Dusk" and the label. */
+  .theme-button {
+    width: 40px;
+    padding: 0;
+  }
+
+  #themeLabel {
+    display: none;
+  }
+
+  .theme-button .theme-swatch {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* Notes and Present are the reader's own buttons; it sets their words
+     again when the language changes, so the words stay and are hidden, and
+     the icon is drawn over them with a mask. */
+  #editorButton,
+  #notesButton,
+  #presentButton {
+    position: relative;
+    width: 40px;
+    padding: 0;
+    overflow: hidden;
+    color: transparent;
+    font-size: 0;
+  }
+
+  #editorButton::before,
+  #notesButton::before,
+  #presentButton::before {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 16px;
+    height: 16px;
+    margin: -8px 0 0 -8px;
+    background: var(--text-primary);
+    content: "";
+    -webkit-mask: var(--icon) center / 16px 16px no-repeat;
+    mask: var(--icon) center / 16px 16px no-repeat;
+  }
+
+  #editorButton { --icon: var(--icon-open-elsewhere); }
+  #notesButton { --icon: var(--icon-notes); }
+  #presentButton { --icon: var(--icon-present); }
+
+  .android-icon-button {
+    width: 40px;
+    padding: 0;
+  }
+
+  #androidCopyButton {
+    display: inline-flex;
+  }
+
+  .button[aria-pressed="true"] {
+    border-color: var(--border);
+    background: var(--surface-muted);
+  }
+
+  /* While Find has text, its match count and buttons need the room. */
+  :root[data-finding] #notesButton,
+  :root[data-finding] #androidCopyButton,
+  :root[data-finding] #presentButton {
+    display: none;
+  }
+
   /* The slide counter between its two buttons. */
   .status {
+    position: relative;
+    border-top: 0;
+    box-shadow: 0 -1px 0 var(--border);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -194,31 +241,233 @@
     display: inline-grid;
   }
 
-  #androidMenuButton {
-    display: inline-grid;
-    place-items: center;
-  }
-
-  /* These live in the menu on a phone; pinch and double tap zoom. */
-  #notesButton,
-  #presentButton,
-  #settingsButton,
-  #editorButton,
-  #openButton,
-  .zoom {
+  /* Keyboard shortcuts mean nothing on a phone. */
+  .settings-label[data-i18n="settings.shortcuts"],
+  .shortcut-list {
     display: none;
   }
 
-  .toolbar {
-    flex-wrap: nowrap;
+  /* The match buttons sit beside the Find field while it has text. */
+  :root[data-finding] .android-match {
+    display: inline-grid;
   }
 
-  .search-field {
-    min-width: 0;
+  /* The notes scroll clear of the round button. */
+  .notes-text {
+    padding-bottom: 72px;
+  }
+
+  /* A slide taller than wide keeps the button's room clear below it. */
+  :root[data-tall-slide]:not([data-notes-open]) .stage {
+    margin-bottom: 64px;
+  }
+
+  /* The round button: LeanMark's, 16 px above the bar and 16 px from the
+     right edge, in every language. Only while there are slides to list. */
+  :root[data-has-document]:not([data-sheet]):not([data-settings-open]) .android-fab:not([hidden]) {
+    position: absolute;
+    z-index: 25;
+    right: 16px;
+    bottom: calc(100% + 16px);
+    display: flex;
+    width: 48px;
+    height: 48px;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    color: var(--text-primary);
+    cursor: pointer;
+  }
+
+  .android-fab svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* Sheets rise from the bottom edge over a dimmed page. */
+  .android-scrim:not([hidden]) {
+    position: fixed;
+    z-index: 40;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: block;
+    background: rgb(0 0 0 / 32%);
+  }
+
+  .android-sheet:not([hidden]) {
+    position: fixed;
+    z-index: 41;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    max-height: min(72vh, 640px);
+    flex-direction: column;
+    border-top: 1px solid var(--border);
+    border-radius: 12px 12px 0 0;
+    background: var(--surface);
+    box-shadow: 0 -6px 24px rgb(0 0 0 / 18%);
+    color: var(--text-primary);
+    font-size: 14px;
+  }
+
+  .android-sheet,
+  .android-sheet * {
+    box-sizing: border-box;
+  }
+
+  .android-sheet :where(button, input, output) {
+    font: inherit;
+    color: inherit;
+  }
+
+  .android-sheet-head {
+    display: flex;
+    min-height: 52px;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 8px 0 16px;
+  }
+
+  .android-sheet-head h2 {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .android-sheet-close {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+
+  .android-sheet-close svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 1.6;
+  }
+
+  /* The desktop's thumbnail pane, inside the sheet: its own scroll box, so
+     the reader still draws only the thumbnails that come into view. */
+  .android-sheet .thumbs {
+    display: block;
+    width: auto;
+    min-height: 0;
     flex: 1 1 auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+    border: 0;
+    background: transparent;
+    overscroll-behavior: contain;
+  }
+
+  .android-sheet .thumb-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 0 12px 16px;
+  }
+
+  .android-sheet .thumb-button {
+    min-height: 44px;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 4px;
+  }
+
+  .android-sheet .thumb-number {
+    width: auto;
+    text-align: center;
+  }
+
+  .android-sheet .thumb-frame {
+    zoom: var(--thumb-zoom, 1);
+  }
+
+  /* The settings, as a sheet at the bottom: the document reader's. The page keeps its
+     width behind it. */
+  .settings-panel {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    max-height: 75vh;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    border-left: 0;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -8px 24px rgb(0 0 0 / 20%);
+  }
+
+  .settings-panel::before {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 32px;
+    height: 4px;
+    margin-left: -16px;
+    border-radius: 2px;
+    background: var(--border);
+    content: "";
+  }
+
+  .settings-panel .settings-choice {
+    min-height: 44px;
+  }
+
+  :root[data-settings-open] .reader,
+  :root[data-settings-open] .state-pane {
+    margin-right: 0;
   }
 }
 
-:root[data-presenting] .android-menu {
+@media (forced-colors: active) {
+  .android-sheet,
+  .android-fab {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  #editorButton::before,
+  #notesButton::before,
+  #presentButton::before {
+    background: ButtonText;
+  }
+}
+
+@media print {
+  .android-sheet,
+  .android-scrim,
+  .android-fab {
+    display: none !important;
+  }
+}
+
+:root[data-presenting] .android-sheet,
+:root[data-presenting] .android-scrim {
   display: none;
 }
