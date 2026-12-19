@@ -291,7 +291,8 @@ class SlidesSheetTest {
             Reader.waitFor(scenario, "document.getElementById('slidesSheet').hidden")
             openSheet(scenario)
             // A tap on the dimmed page above the sheet.
-            Reader.tap(scenario, ".android-scrim:not([hidden])")
+            val sheet = Page.box(scenario, "#slidesSheet")!!
+            Reader.tapAt(scenario, Page.width(scenario) / 2, sheet.top / 2, "tap on the dimmed page")
             Reader.waitFor(scenario, "document.getElementById('slidesSheet').hidden")
             openSheet(scenario)
             Reader.readyForInput(scenario)
@@ -308,7 +309,8 @@ class SlidesSheetTest {
             openSheet(scenario)
             Reader.waitFor(scenario, "document.querySelector('#thumbList .thumb:nth-child(1) .slide')")
             val close = Page.box(scenario, "#slidesSheet .android-sheet-close")!!
-            assertTrue("the close button is 40 px or more: $close", close.width >= 39.5 && close.height >= 39.5)
+            assertTrue("the close button is 44 px or more: $close", close.width >= 43.5 && close.height >= 43.5)
+            assertEquals("[]", Page.badControls(scenario, "#slidesSheet", 44))
             val sheetOnly = Reader.js(
                 scenario,
                 "JSON.stringify(Array.from(document.querySelectorAll('#thumbList .thumb-button')).filter(function(b){var r=b.getBoundingClientRect();return r.width&&r.height}).filter(function(b){var r=b.getBoundingClientRect();return Math.min(r.width,r.height)<43.5||!b.getAttribute('aria-label')}).map(function(b){return b.getAttribute('aria-label')}))",

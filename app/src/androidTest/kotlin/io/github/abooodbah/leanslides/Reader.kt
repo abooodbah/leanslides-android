@@ -242,18 +242,23 @@ object Reader {
         val box = js(
             scenario,
             "(function(){var r=document.querySelector(${JSONObject.quote(selector)}).getBoundingClientRect();" +
-                "return [r.left+r.width/2, r.top+r.height/2, window.devicePixelRatio]})()",
+                "return [r.left+r.width/2, r.top+r.height/2]})()",
         ) as org.json.JSONArray
+        tapAt(scenario, box.getDouble(0), box.getDouble(1), "tap on $selector")
+    }
+
+    /** A real tap at the page point ([x], [y]) in CSS pixels. */
+    fun tapAt(scenario: ActivityScenario<MainActivity>, x: Double, y: Double, what: String = "tap") {
+        val ratio = (js(scenario, "window.devicePixelRatio") as Number).toDouble()
         val view = activity(scenario).webViewForTest!!
         val origin = IntArray(2)
         instrumentation.runOnMainSync { view.getLocationOnScreen(origin) }
-        val ratio = box.getDouble(2)
-        val x = origin[0] + (box.getDouble(0) * ratio).toFloat()
-        val y = origin[1] + (box.getDouble(1) * ratio).toFloat()
-        delivered(scenario, "tap on $selector at $x,$y") {
+        val screenX = origin[0] + (x * ratio).toFloat()
+        val screenY = origin[1] + (y * ratio).toFloat()
+        delivered(scenario, "$what at $screenX,$screenY") {
             val down = SystemClock.uptimeMillis()
-            touch(MotionEvent.ACTION_DOWN, down, down, x, y)
-            touch(MotionEvent.ACTION_UP, down, down + 60, x, y)
+            touch(MotionEvent.ACTION_DOWN, down, down, screenX, screenY)
+            touch(MotionEvent.ACTION_UP, down, down + 60, screenX, screenY)
         }
     }
 

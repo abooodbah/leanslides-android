@@ -78,7 +78,7 @@ object Page {
             scenario,
             "JSON.stringify((function(){var out=[];document.querySelectorAll(${JSONObject.quote(within)}).forEach(function(root){" +
                 "root.querySelectorAll('button, input:not([type=radio]), a[href]').forEach(function(el){" +
-                "if(el.closest('.slide, .visually-hidden'))return;var r=el.getBoundingClientRect();if(!r.width||!r.height)return;" +
+                "if(el.closest('.slide, .visually-hidden'))return;var r=(el.tagName==='INPUT'&&el.closest('label')||el).getBoundingClientRect();if(!r.width||!r.height)return;" +
                 "var s=getComputedStyle(el);if(s.visibility==='hidden')return;" +
                 "var name=(el.getAttribute('aria-label')||'').trim();" +
                 "if(!name&&el.getAttribute('aria-labelledby'))name=(document.getElementById(el.getAttribute('aria-labelledby'))||{textContent:''}).textContent.trim();" +
