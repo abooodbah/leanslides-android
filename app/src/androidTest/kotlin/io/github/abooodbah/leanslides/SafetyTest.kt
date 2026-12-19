@@ -96,13 +96,18 @@ class SafetyTest {
         Reader.open(Reader.SMOKE).use { scenario ->
             Reader.waitForDeck(scenario)
             // What Android does when Open with reaches the app while it is on top.
+            var launched: android.content.Intent? = null
             scenario.onActivity {
+                launched = it.intent
                 Reader.instrumentation.callActivityOnNewIntent(it, Reader.viewIntent(FixtureProvider.uri(Reader.GARDEN)))
             }
             Reader.waitFor(scenario, "document.getElementById('fileName').textContent === 'community-garden-plan.pptx'")
             Reader.waitForDeck(scenario)
             assertEquals("404", Reader.fetch(scenario, "${HostMessages.deckUrl(1)}index.json").substringBefore('|'))
             assertEquals("200", Reader.fetch(scenario, "${HostMessages.deckUrl(2)}index.json").substringBefore('|'))
+            // ActivityScenario follows the activity by its intent; give the
+            // launch intent back so the scenario can close it.
+            scenario.onActivity { it.intent = launched }
         }
     }
 }
