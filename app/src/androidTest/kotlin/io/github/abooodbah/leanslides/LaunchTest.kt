@@ -93,7 +93,7 @@ class LaunchTest {
                         "(function(){var e=document.getElementById('$button');var r=e.getBoundingClientRect();" +
                             "return r.width>0&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===e})()",
                     )
-                    Reader.tap(scenario, "#$button")
+                    Reader.js(scenario, "document.getElementById('$button').click()")
                     instrumentation.waitForIdleSync()
                     val deadline = android.os.SystemClock.uptimeMillis() + 10_000
                     while (synchronized(asked) { asked.isEmpty() } && android.os.SystemClock.uptimeMillis() < deadline) {
