@@ -55,3 +55,170 @@
     min-height: 44px;
   }
 }
+
+/* The top bar on a phone. The desktop hides the file name below 560 px;
+   on a phone it stays, on its own line, cut with an ellipsis, so the
+   reader always says which file is open. */
+@media (max-width: 560px) {
+  .identity {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .file-copy {
+    display: block;
+    min-width: 0;
+  }
+
+  .file-copy strong {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* The app's version, under the settings. */
+.settings-version {
+  margin: var(--space-4) 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+/* Keyboard shortcuts mean nothing on a touch screen without a keyboard. */
+@media (hover: none) and (pointer: coarse) {
+  .settings-label[data-i18n="settings.shortcuts"],
+  .shortcut-list {
+    display: none;
+  }
+}
+
+/* The phone's controls (android-host.js). The menu button, the menu, the
+   previous and next buttons beside the slide counter, and the previous and
+   next match buttons in the find field. */
+#androidMenuButton {
+  display: none;
+}
+
+.android-menu {
+  position: fixed;
+  z-index: 40;
+  right: var(--space-3);
+  display: flex;
+  min-width: 200px;
+  max-width: calc(100vw - 2 * var(--space-3));
+  flex-direction: column;
+  padding: var(--space-1) 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 14%);
+}
+
+.android-menu[hidden] {
+  display: none;
+}
+
+.android-menu button {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 15px;
+  text-align: start;
+}
+
+.android-menu button:focus-visible,
+.android-menu button:active {
+  background: var(--surface-hover);
+}
+
+.android-step,
+.android-match {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.android-step svg,
+.android-match svg,
+#androidMenuButton svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+#androidMenuButton svg {
+  stroke-width: 3;
+}
+
+.android-step {
+  width: 44px;
+  height: 36px;
+}
+
+.android-match {
+  width: 36px;
+  height: 100%;
+}
+
+.search-field input:placeholder-shown ~ .android-match {
+  display: none;
+}
+
+/* On a wide screen the keyboard and the thumbnails do this. */
+.android-step {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  /* The slide counter between its two buttons. */
+  .status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--space-1);
+  }
+
+  .android-step {
+    display: inline-grid;
+  }
+
+  #androidMenuButton {
+    display: inline-grid;
+    place-items: center;
+  }
+
+  /* These live in the menu on a phone; pinch and double tap zoom. */
+  #notesButton,
+  #presentButton,
+  #settingsButton,
+  #editorButton,
+  #openButton,
+  .zoom {
+    display: none;
+  }
+
+  .toolbar {
+    flex-wrap: nowrap;
+  }
+
+  .search-field {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+}
+
+:root[data-presenting] .android-menu {
+  display: none;
+}

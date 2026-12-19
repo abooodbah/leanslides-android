@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.content.res.Configuration
 import android.content.res.Resources
@@ -34,6 +35,8 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import android.widget.FrameLayout
 import android.widget.TextView
 import java.io.ByteArrayInputStream
@@ -351,7 +354,9 @@ class MainActivity : Activity() {
         webView = view
         portPosted = false
         readerReady = false
-        view.loadUrl(ReaderAssets.pageUrl(interfaceLanguage()))
+        // The page is told the phone's language; a language chosen in the
+        // settings comes in the host message, so "System" stays the phone's.
+        view.loadUrl(ReaderAssets.pageUrl(systemLanguage()))
     }
 
     private inner class ReaderClient : WebViewClient() {
@@ -464,6 +469,7 @@ class MainActivity : Activity() {
             ReaderCommand.Ready -> {
                 readerReady = true
                 presenting = false
+                setBackToPage(false)
                 phase("reader ready")
                 sendHost()
                 send(HostMessages.theme(theme))
@@ -494,6 +500,7 @@ class MainActivity : Activity() {
                 if (awaitingFirstRender && command.generation == generation) reportDrawn()
             }
             is ReaderCommand.RenderFailed -> if (awaitingFirstRender) reportDrawn()
+            is ReaderCommand.Back -> setBackToPage(command.open)
         }
     }
 
@@ -599,6 +606,12 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     private fun setPresenting(on: Boolean) {
         presenting = on
+        // A show is in landscape; afterwards the phone turns as it likes again.
+        requestedOrientation = if (on) {
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
         if (Build.VERSION.SDK_INT >= 30) {
             val controller = window.insetsController ?: return
             if (on) {
@@ -616,25 +629,57 @@ class MainActivity : Activity() {
         }
     }
 
-    // Back ends a show first, as Esc does on the desktop.
-    @SuppressLint("GestureBackNavigation")
-    @Deprecated("Back before Android 13; the platform still calls it without an OnBackInvokedCallback.")
-    override fun onBackPressed() {
-        if (presenting) {
-            setPresenting(false)
-            send(HostMessages.presenting(false))
-        } else {
-            @Suppress("DEPRECATION")
-            super.onBackPressed()
+    // Back closes what the page has open (the link dialog, the menu, the
+    // settings), then ends a show, as Esc does on the desktop. The page says
+    // when something is open; only then does the app take back, so that
+    // otherwise Android's own back leaves the app (with its preview on
+    // Android 13 and later, where onBackPressed is not called).
+    private var backToPage = false
+    private var backCallback: Any? = null
+
+    private fun setBackToPage(open: Boolean) {
+        backToPage = open
+        if (Build.VERSION.SDK_INT < 33) return
+        val dispatcher = onBackInvokedDispatcher
+        val registered = backCallback as OnBackInvokedCallback?
+        if (open && registered == null) {
+            val callback = OnBackInvokedCallback { backInPage() }
+            dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
+            backCallback = callback
+        } else if (!open && registered != null) {
+            dispatcher.unregisterOnBackInvokedCallback(registered)
+            backCallback = null
         }
+    }
+
+    private fun backInPage() {
+        val view = webView ?: return
+        view.evaluateJavascript("window.LeanSlidesAndroid && window.LeanSlidesAndroid.back()") { handled ->
+            // The page had nothing left to close after all; end a show the
+            // app still thinks is on.
+            if (handled != "true" && presenting && !isDestroyed) {
+                setPresenting(false)
+                send(HostMessages.presenting(false))
+            }
+        }
+    }
+
+    // Android 12 and earlier call this, never the callback above.
+    @SuppressLint("GestureBackNavigation")
+    @Deprecated("Back before Android 13; later versions use the callback in setBackToPage.")
+    override fun onBackPressed() {
+        if (backToPage && webView != null) backInPage() else leave()
+    }
+
+    private fun leave() {
+        @Suppress("DEPRECATION")
+        super.onBackPressed()
     }
 
     // Language
 
     /** The language Android picks for the app: "en", "zh-CN" or "ja". */
     private fun systemLanguage(): String = resources.getString(R.string.interface_language)
-
-    private fun interfaceLanguage(): String = InterfaceLanguage.resolve(language, systemLanguage())
 
     /** Resources for the app's own strings in the chosen language, or the phone's. */
     private fun localized(): Resources {

@@ -20,6 +20,9 @@ sealed interface ReaderCommand {
     data class Rendered(val generation: Int, val slide: Int, val ms: Long) : ReaderCommand
     data class RenderFailed(val generation: Int) : ReaderCommand
 
+    /** Android only (android-host.js): whether back should go to the page. */
+    data class Back(val open: Boolean) : ReaderCommand
+
     companion object {
         val THEMES = setOf("system", "light", "dark", "dim", "dusk")
         val LANGUAGES = setOf("auto", "en", "zh-CN", "ja")
@@ -42,6 +45,7 @@ sealed interface ReaderCommand {
                 "present" -> (data.opt("on") as? Boolean)?.let(::Present)
                 "rendered" -> Rendered(data.optInt("generation", -1), data.optInt("slide", -1), data.optLong("ms", -1))
                 "renderFailed" -> RenderFailed(data.optInt("generation", -1))
+                "androidBack" -> (data.opt("open") as? Boolean)?.let(::Back)
                 else -> null
             }
         }
