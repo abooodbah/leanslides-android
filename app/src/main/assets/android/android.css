@@ -23,7 +23,7 @@
 
 .android-step,
 .android-match {
-  display: inline-grid;
+  display: none;
   flex: 0 0 auto;
   place-items: center;
   border: 0;
@@ -56,16 +56,7 @@
 
 .android-match {
   width: 40px;
-  height: 100%;
-}
-
-.search-field input:placeholder-shown ~ .android-match {
-  display: none;
-}
-
-/* On a wide screen the keyboard and the thumbnails do this. */
-.android-step {
-  display: none;
+  height: 40px;
 }
 
 /* The app's version, under the settings. */
@@ -73,14 +64,6 @@
   margin: var(--space-4) 0 0;
   color: var(--text-secondary);
   font-size: 13px;
-}
-
-/* Keyboard shortcuts mean nothing on a touch screen without a keyboard. */
-@media (hover: none) and (pointer: coarse) {
-  .settings-label[data-i18n="settings.shortcuts"],
-  .shortcut-list {
-    display: none;
-  }
 }
 
 /* Touch targets outside the top bar: at least 44 px. The top bar's buttons
@@ -246,6 +229,8 @@
   /* The slide counter between its two buttons. */
   .status {
     position: relative;
+    border-top: 0;
+    box-shadow: 0 -1px 0 var(--border);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -253,6 +238,17 @@
   }
 
   .android-step {
+    display: inline-grid;
+  }
+
+  /* Keyboard shortcuts mean nothing on a phone. */
+  .settings-label[data-i18n="settings.shortcuts"],
+  .shortcut-list {
+    display: none;
+  }
+
+  /* The match buttons sit beside the Find field while it has text. */
+  :root[data-finding] .android-match {
     display: inline-grid;
   }
 

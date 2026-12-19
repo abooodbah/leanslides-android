@@ -91,8 +91,10 @@ class PhoneControlsTest {
                 assertEquals("$id is 40 px high", 40.0, box.height, 0.5)
             }
             assertEquals("the theme shows its dot only", "none", Page.style(scenario, "#themeLabel", "display"))
-            assertEquals("1px", Page.style(scenario, "#editorButton", "border-top-width"))
-            assertEquals("1px", Page.style(scenario, "#openButton", "border-top-width"))
+            for (id in listOf("editorButton", "openButton")) {
+                val border = Page.style(scenario, "#$id", "border-top-width").removeSuffix("px").toDouble()
+                assertTrue("$id has a 1 px border (drawn in whole device pixels): $border", border in 0.5..1.0)
+            }
             assertEquals("[]", Page.badControls(scenario, "#chrome", 40))
         }
     }
@@ -232,7 +234,10 @@ class PhoneControlsTest {
                 val next = Page.box(scenario, "#androidFindNext")!!
                 val previous = Page.box(scenario, "#androidFindPrevious")!!
                 assertFalse("the count and the match buttons do not overlap", count.overlaps(next) || count.overlaps(previous) || previous.overlaps(next))
-                assertTrue("the match buttons are 40 px or more", previous.width >= 39.5 && next.width >= 39.5 && next.height >= 39.5)
+                assertTrue("the match buttons are 40 px or more: $previous $next",
+                    previous.width >= 39.5 && next.width >= 39.5 && previous.height >= 39.5 && next.height >= 39.5)
+                val fieldBox = Page.box(scenario, ".search-field")!!
+                assertFalse("the match buttons are beside the field, not inside it", previous.overlaps(fieldBox) || next.overlaps(fieldBox))
                 for (id in listOf("notesButton", "androidCopyButton", "presentButton")) {
                     assertFalse("$id gives way while Find has text at $dp dp", visible(scenario, id))
                 }

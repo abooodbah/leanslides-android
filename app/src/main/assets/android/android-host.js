@@ -445,6 +445,12 @@
     copyButton.title = t("shortcut.copy");
     byId("androidPrevious").setAttribute("aria-label", t("shortcut.previousSlide"));
     byId("androidNext").setAttribute("aria-label", t("shortcut.nextSlide"));
+    var settingsName = t("settings.title");
+    var gear = byId("settingsButton");
+    if (gear && gear.getAttribute("aria-label") !== settingsName) {
+      gear.setAttribute("aria-label", settingsName);
+      gear.title = settingsName;
+    }
     byId("androidFindPrevious").setAttribute("aria-label", t("shortcut.previousMatch"));
     byId("androidFindNext").setAttribute("aria-label", t("shortcut.nextMatch"));
   }
@@ -520,8 +526,9 @@
     });
     findPrevious.addEventListener("click", function () { press("Enter", { shiftKey: true, target: find }); });
     findNext.addEventListener("click", function () { press("Enter", { target: find }); });
-    find.parentNode.appendChild(findPrevious);
-    find.parentNode.appendChild(findNext);
+    var field = find.closest(".search-field") || find.parentNode;
+    field.parentNode.insertBefore(findNext, field.nextSibling);
+    field.parentNode.insertBefore(findPrevious, findNext);
     watchFind(find);
 
     var slides = setUpSlidesSheet(statusBar);
@@ -543,6 +550,8 @@
 
     label();
     new MutationObserver(label).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+    // The reader sets the settings button's name again with its language.
+    new MutationObserver(label).observe(settings, { attributes: true, attributeFilter: ["aria-label", "title"] });
     watchSlideShape();
   }
 

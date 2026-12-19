@@ -286,17 +286,6 @@ class PhoneTest {
                 Reader.waitFor(scenario, "!document.getElementById('notesPanel').hidden")
                 assertEquals("$language, notes open", "[]", overflow(scenario))
                 Reader.js(scenario, "document.getElementById('notesButton').click()")
-                Reader.js(scenario, "document.getElementById('slidesButton').click()")
-                Reader.waitFor(scenario, "!document.getElementById('slidesSheet').hidden")
-                assertEquals("$language, slides sheet open", "[]", overflow(scenario))
-                Reader.js(scenario, "document.querySelector('#slidesSheet .android-sheet-close').click()")
-                Reader.js(
-                    scenario,
-                    "(function(){var i=document.getElementById('findInput');i.value='the';i.dispatchEvent(new Event('input',{bubbles:true}))})()",
-                )
-                Reader.waitFor(scenario, "document.getElementById('findCount').textContent !== ''")
-                assertEquals("$language, Find has text", "[]", overflow(scenario))
-                Reader.js(scenario, "(function(){var i=document.getElementById('findInput');i.value='';i.dispatchEvent(new Event('input',{bubbles:true}))})()")
             }
         }
     }

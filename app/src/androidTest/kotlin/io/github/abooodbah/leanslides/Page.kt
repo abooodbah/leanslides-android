@@ -89,4 +89,22 @@ object Page {
                 "if(Math.min(r.width,r.height)<$minimum-0.5)out.push('small: '+label+' '+Math.round(r.width)+'x'+Math.round(r.height));" +
                 "})});return out})())",
         ) as String
+
+    /**
+     * Elements of the interface (not the slide, the thumbnails and the text
+     * kept for screen readers only) whose text is clipped or that reach past
+     * the page's edges.
+     */
+    fun overflow(scenario: ActivityScenario<MainActivity>): String =
+        Reader.js(
+            scenario,
+            "JSON.stringify((function(){var out=[],W=document.documentElement.clientWidth;" +
+                "document.querySelectorAll('body *').forEach(function(el){" +
+                "if(el.closest('#stage, #thumbs, .visually-hidden'))return;var r=el.getBoundingClientRect();" +
+                "if(!r.width||!r.height)return;var s=getComputedStyle(el);if(s.visibility==='hidden')return;" +
+                "if(el.children.length===0&&el.textContent.trim()&&s.textOverflow!=='ellipsis'&&el.scrollWidth>el.clientWidth+1&&s.overflowX!=='visible')" +
+                "out.push('clipped '+(el.id||el.className)+': '+el.textContent.trim().slice(0,30));" +
+                "if(r.right>W+1||r.left<-1)out.push('outside '+(el.id||el.className||el.tagName)+' '+Math.round(r.left)+'..'+Math.round(r.right));" +
+                "});return out})())",
+        ) as String
 }

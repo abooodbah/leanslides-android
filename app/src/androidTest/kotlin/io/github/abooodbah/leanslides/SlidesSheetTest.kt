@@ -63,7 +63,7 @@ class SlidesSheetTest {
         Reader.open(Reader.GARDEN).use { scenario ->
             Reader.waitForDeck(scenario)
             assertEquals("50%", Page.style(scenario, "#slidesButton", "border-top-left-radius"))
-            assertEquals("1px", Page.style(scenario, "#slidesButton", "border-top-width"))
+            assertTrue("a 1 px border (drawn in whole device pixels)", Page.style(scenario, "#slidesButton", "border-top-width").removeSuffix("px").toDouble() in 0.5..1.0)
             assertEquals("solid", Page.style(scenario, "#slidesButton", "border-top-style"))
             assertTrue(Page.style(scenario, "#slidesButton", "box-shadow").contains("0px 2px 8px"))
             val icon = Reader.js(
@@ -165,9 +165,12 @@ class SlidesSheetTest {
                 scenario,
                 "(function(){var r=document.querySelector('#stage .slide-frame').getBoundingClientRect();return r.height>r.width*1.5})()",
             )
+            Thread.sleep(1_000)
             val button = Page.box(scenario, "#slidesButton")!!
             val slide = Page.box(scenario, "#stage .slide-frame")!!
-            assertFalse("the tall slide $slide, the button $button", button.overlaps(slide))
+            val where = "stage ${Page.box(scenario, "#stage")}, margin ${Page.style(scenario, "#stage", "margin-bottom")}, " +
+                "bar ${Page.box(scenario, ".status")}"
+            assertFalse("the tall slide $slide, the button $button, $where", button.overlaps(slide))
         }
     }
 
@@ -316,6 +319,29 @@ class SlidesSheetTest {
                 "JSON.stringify(Array.from(document.querySelectorAll('#thumbList .thumb-button')).filter(function(b){var r=b.getBoundingClientRect();return r.width&&r.height}).filter(function(b){var r=b.getBoundingClientRect();return Math.min(r.width,r.height)<43.5||!b.getAttribute('aria-label')}).map(function(b){return b.getAttribute('aria-label')}))",
             )
             assertEquals("[]", sheetOnly)
+        }
+    }
+
+    @Test
+    fun nothingIsCutOffAt320DpWithTheSheetOrTextInFindInChineseAndJapanese() {
+        for (language in listOf("zh-CN", "ja")) {
+            Reader.open(Reader.GARDEN).use { scenario ->
+                Reader.waitForDeck(scenario)
+                Page.setLanguage(scenario, language)
+                Page.narrow(scenario, 320)
+                assertEquals("$language, the bar", "[]", Page.overflow(scenario))
+                openSheet(scenario)
+                assertEquals("$language, the sheet", "[]", Page.overflow(scenario))
+                Reader.tap(scenario, "#slidesSheet .android-sheet-close")
+                Reader.waitFor(scenario, "document.getElementById('slidesSheet').hidden")
+                Reader.js(
+                    scenario,
+                    "(function(){var i=document.getElementById('findInput');i.value='the';i.dispatchEvent(new Event('input',{bubbles:true}))})()",
+                )
+                Reader.waitFor(scenario, "document.getElementById('findCount').textContent !== ''")
+                assertEquals("$language, Find has text", "[]", Page.overflow(scenario))
+            }
+            prefs.edit().clear().commit()
         }
     }
 
