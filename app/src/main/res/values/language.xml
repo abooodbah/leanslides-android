@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The reader page's name for the language of this folder. Android picks the folder from the phone's languages. -->
+    <string name="interface_language">en</string>
+</resources>

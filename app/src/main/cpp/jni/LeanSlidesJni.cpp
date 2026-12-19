@@ -18,10 +18,12 @@
 
 #include "core/Links.h"
 #include "core/SlideCore.h"
+#include "windows/DeckUrl.h"
 
 namespace {
 
 namespace core = leanslides::core;
+namespace host = leanslides::windows_host;
 using Handle = std::shared_ptr<core::Presentation>;
 
 constexpr const char* kClass = "io/github/abooodbah/leanslides/NativeCore";
@@ -139,7 +141,55 @@ jbyteArray NormalizeLink(JNIEnv* env, jclass, jbyteArray href) {
     return nullptr;
 }
 
+// serve(handle, url, tab, generation, type[1]) -> body, or null for 404.
+// The desktop host's ServeDeck (src/windows/App.cpp) for one deck: the
+// address is parsed by the desktop's DeckUrl.h, only the deck on screen is
+// answered, a slide the core cannot build answers {"error":"<code>"}, a slide
+// past the end and any picture type but PNG, JPEG, GIF and BMP get 404.
+jbyteArray Serve(JNIEnv* env, jclass, jlong handle, jbyteArray url, jint tab, jint generation,
+                 jobjectArray type) {
+    try {
+        const auto request = host::ParseDeckUrl(FromBytes(env, url));
+        if (!request || tab <= 0 || generation <= 0 ||
+            !host::IsCurrentDeckRequest(*request, handle != 0, static_cast<unsigned>(tab),
+                                        static_cast<unsigned>(generation), static_cast<unsigned>(tab))) {
+            return nullptr;
+        }
+        core::Presentation& deck = **FromLong(handle);
+        std::string body;
+        std::string contentType = "application/json; charset=utf-8";
+        switch (request->resource) {
+            case host::DeckResource::Index:
+                body = deck.IndexJson();
+                break;
+            case host::DeckResource::Details:
+                body = deck.DetailsJson();
+                break;
+            case host::DeckResource::Slide: {
+                if (request->slide >= deck.SlideCount()) return nullptr;
+                std::string errorCode;
+                if (!deck.SlideJson(request->slide, body, errorCode)) {
+                    body = "{\"error\":\"";
+                    core::AppendJsonString(body, errorCode.empty() ? "read-failed" : errorCode);
+                    body += "\"}";
+                }
+                break;
+            }
+            case host::DeckResource::Media:
+                if (!deck.Media(request->mediaId, body, contentType) || !host::IsServableMediaType(contentType)) {
+                    return nullptr;
+                }
+                break;
+        }
+        SetSlot(env, type, 0, contentType);
+        return ToBytes(env, body);
+    } catch (...) {
+        return nullptr;
+    }
+}
+
 const JNINativeMethod kMethods[] = {
+    {const_cast<char*>("serve"), const_cast<char*>("(J[BII[[B)[B"), reinterpret_cast<void*>(Serve)},
     {const_cast<char*>("open"), const_cast<char*>("([B[[B)J"), reinterpret_cast<void*>(Open)},
     {const_cast<char*>("slideCount"), const_cast<char*>("(J)I"), reinterpret_cast<void*>(SlideCount)},
     {const_cast<char*>("slide"), const_cast<char*>("(JI[[B)[B"), reinterpret_cast<void*>(Slide)},

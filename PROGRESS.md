@@ -26,13 +26,21 @@ file comes from.
 - Step 1, pull request #1, merged as 52eddc9. 8 JVM tests, 6 instrumented
   tests on API 26 and API 34.
 
+- Step 2, pull request #2, merged as d8f4433. The desktop core built with
+  the NDK; 32 golden answers byte for byte on the host and on the x86_64
+  emulator; 14,772 damaged copies opened under ASan and UBSan with no
+  failure.
+
 ## In progress
 
-Step 2, `slides/core`, pull request #2.
+Step 3, `slides/reading`: the desktop reader page in a WebView, the deck
+addresses answered by the core as the desktop host answers them, Open with,
+safety tests, and the measure job (`scripts/measure.sh`,
+`scripts/build-comparison.sh`).
 
 ## Remaining
 
-Steps 3 to 6.
+Steps 4 to 6.
 
 ## Known gaps
 
@@ -42,7 +50,9 @@ Steps 3 to 6.
 
 ## Measured numbers
 
-None yet. Measurement starts with the reader page (step 3).
+Step 2 (CI, release build): APK 1,388,319 bytes; libleanslides.so
+uncompressed 501,000 (arm64-v8a), 319,268 (armeabi-v7a), 524,528 (x86_64).
+Emulator numbers start with step 3's measure job.
 
 ## Decisions made
 
@@ -55,5 +65,9 @@ None yet. Measurement starts with the reader page (step 3).
 - The core is compiled with `-O2 -ffp-contract=off` on every build type, on
   the phone and in the host checks, so slide numbers round as on the
   desktop.
+- Files over 64 MiB are refused on the phone (the desktop allows 512 MiB):
+  the file and the core's parts share one app heap.
+- The reader page is the desktop's, unchanged; the app adds one script and
+  one stylesheet as it serves `reader.html` (docs/ORIGIN.md).
 - JSON crosses JNI as UTF-8 bytes, never as Java strings, so the bytes are
   exactly the desktop core's.
