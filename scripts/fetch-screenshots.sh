@@ -2,10 +2,12 @@
 # Puts the store screenshots back together from the check runs the
 # screenshots CI job attached to a commit, and checks their SHA-256.
 #   scripts/fetch-screenshots.sh <commit> [owner/repo]
+# With OUT=<folder> the pictures go there as they are (design review shots),
+# and the store steps below are left out.
 set -euo pipefail
 sha=$1
 repo=${2:-$(git remote get-url origin | sed -E 's#.*github.com[:/]##; s#\.git$##')}
-out=store/screenshots
+out=${OUT:-store/screenshots}
 mkdir -p "$out"
 runs=$(gh api --paginate "repos/$repo/commits/$sha/check-runs?per_page=100" \
   --jq '.check_runs[] | select(.name | startswith("screenshot ")) | [.name, (.id|tostring)] | @tsv')
@@ -23,6 +25,7 @@ for name in $(cut -f1 <<<"$runs" | awk '{ print $2 }' | sort -u); do
   if [ "$actual" != "$sum" ]; then echo "$name: sha256 $actual, expected $sum" >&2; exit 1; fi
   echo "$out/$name $(stat -c %s "$out/$name") bytes, sha256 ok"
 done
+if [ -n "${OUT:-}" ]; then exit 0; fi
 # The emulator captures 32-bit PNG with an opaque alpha channel; Play wants
 # 24-bit. This drops the alpha channel without changing a pixel.
 python3 tools/store-graphics/make.py --screenshots-only
