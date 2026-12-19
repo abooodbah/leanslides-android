@@ -5,10 +5,12 @@
    the desktop's layout. */
 
 :root {
-  /* Drawn like the reader's other icons: 16 px, a 1.6 stroke, round ends. */
-  --icon-open-elsewhere: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 2.5h4.5V7M13.5 2.5 7.5 8.5M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3'/%3E%3C/svg%3E");
-  --icon-notes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM5.5 6h5M5.5 9.5h3'/%3E%3C/svg%3E");
-  --icon-present: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 2.5h10a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1zM6.5 5l3 1.75-3 1.75zM5.5 13.5h5'/%3E%3C/svg%3E");
+  /* Drawn like the reader's other icons: 16 px, a 1.6 stroke, round ends.
+     They are files, not data addresses: the page's policy allows images
+     from its own origin only. */
+  --icon-open-elsewhere: url("/android-open-elsewhere.svg");
+  --icon-notes: url("/android-notes.svg");
+  --icon-present: url("/android-present.svg");
 }
 
 .android-sheet,

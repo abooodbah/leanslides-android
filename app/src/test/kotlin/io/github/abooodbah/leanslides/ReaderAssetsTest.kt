@@ -45,6 +45,13 @@ class ReaderAssetsTest {
         assertEquals("android/android-host.js", ReaderAssets.route("$origin/android-host.js")!!.assetPath)
         assertEquals("android/android.css", ReaderAssets.route("$origin/android.css")!!.assetPath)
         assertTrue(File(assets, "android/android-host.js").isFile)
+        // The top bar's icons are files of the page's own origin: its policy allows no data addresses.
+        for (icon in listOf("android-open-elsewhere", "android-notes", "android-present")) {
+            val route = ReaderAssets.route("$origin/$icon.svg")!!
+            assertEquals("android/$icon.svg", route.assetPath)
+            assertEquals("image/svg+xml", route.contentType)
+            assertTrue("$icon.svg is in the assets", File(assets, route.assetPath).isFile)
+        }
         assertTrue(File(assets, "android/android.css").isFile)
         // The folder itself is not a page address.
         assertEquals("reader/android/android-host.js", ReaderAssets.route("$origin/android/android-host.js")!!.assetPath)
