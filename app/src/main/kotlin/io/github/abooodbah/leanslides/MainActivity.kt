@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.content.res.Configuration
 import android.content.res.Resources
@@ -601,6 +602,12 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     private fun setPresenting(on: Boolean) {
         presenting = on
+        // A show is in landscape; afterwards the phone turns as it likes again.
+        requestedOrientation = if (on) {
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
         if (Build.VERSION.SDK_INT >= 30) {
             val controller = window.insetsController ?: return
             if (on) {
@@ -618,17 +625,32 @@ class MainActivity : Activity() {
         }
     }
 
-    // Back ends a show first, as Esc does on the desktop.
+    // Back closes what the page has open (the link dialog, the menu, the
+    // settings), then ends a show, as Esc does on the desktop; with nothing
+    // open it leaves. The page answers through LeanSlidesAndroid.back().
     @SuppressLint("GestureBackNavigation")
     @Deprecated("Back before Android 13; the platform still calls it without an OnBackInvokedCallback.")
     override fun onBackPressed() {
-        if (presenting) {
-            setPresenting(false)
-            send(HostMessages.presenting(false))
-        } else {
-            @Suppress("DEPRECATION")
-            super.onBackPressed()
+        val view = webView
+        if (view == null || !readerReady) {
+            leave()
+            return
         }
+        view.evaluateJavascript("window.LeanSlidesAndroid ? window.LeanSlidesAndroid.back() : false") { handled ->
+            if (handled != "true" && !isFinishing && !isDestroyed) {
+                if (presenting) {
+                    setPresenting(false)
+                    send(HostMessages.presenting(false))
+                } else {
+                    leave()
+                }
+            }
+        }
+    }
+
+    private fun leave() {
+        @Suppress("DEPRECATION")
+        super.onBackPressed()
     }
 
     // Language
