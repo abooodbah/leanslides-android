@@ -189,7 +189,8 @@ jobs:
 
   measure:
     name: Measurements on the emulator (API 34)
-    # Release builds of this branch and of the comparison app named in
+    # Release builds of this branch, of this app before the design round
+    # (scripts/build-before.sh) and of the comparison app named in
     # scripts/build-comparison.sh, on one emulator, taking turns.
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
@@ -229,7 +230,8 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk measure/slides.apk
           cp app/build/outputs/bundle/release/app-release.aab measure/slides.aab
           cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk measure/slides-fixtures.apk
-          scripts/build-comparison.sh measure | tee measure/refs.txt
+          scripts/build-before.sh measure | tee measure/refs.txt
+          scripts/build-comparison.sh measure | tee -a measure/refs.txt
           curl -sSfL -o bundletool.jar https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
 
       - name: Measure
