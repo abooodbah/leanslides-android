@@ -29,7 +29,11 @@ for mode in light dark; do
   night=no; [ "$mode" = dark ] && night=yes
   adb shell cmd uimode night "$night" >/dev/null
   adb shell run-as "$PKG" rm -rf files/shots
-  adb shell am instrument -w -e designShots "$LABEL-$mode" -e class "$PKG.DesignShots" "$RUNNER" | tee "design-shots/run-$mode.txt"
+  adb shell am instrument -w -e designShots "$LABEL-$mode" -e narrow no -e class "$PKG.DesignShots" "$RUNNER" | tee "design-shots/run-$mode.txt"
+  # Chinese and Japanese at 320 dp: the whole 1080 px screen is 320 dp wide.
+  adb shell wm density 540
+  adb shell am instrument -w -e designShots "$LABEL-$mode" -e narrow yes -e class "$PKG.DesignShots" "$RUNNER" | tee "design-shots/run-$mode-320.txt"
+  adb shell wm density reset
   for file in $(adb shell run-as "$PKG" ls files/shots | tr -d '\r'); do
     adb exec-out run-as "$PKG" cat "files/shots/$file" > "design-shots/$file"
     echo "design-shots/$file $(stat -c %s "design-shots/$file") bytes"

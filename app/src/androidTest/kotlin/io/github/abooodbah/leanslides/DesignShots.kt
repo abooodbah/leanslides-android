@@ -48,8 +48,30 @@ class DesignShots {
         return true
     }
 
+    private val narrow get() = InstrumentationRegistry.getArguments().getString("narrow") == "yes"
+
+    /** Chinese and Japanese on a screen that is 320 dp wide (scripts/design-shots.sh sets the density). */
+    @Test
+    fun theNarrowScreens() {
+        assumeTrue("only on the 320 dp run", narrow)
+        for (language in listOf("zh-CN", "ja")) {
+            Reader.open(Reader.GARDEN).use { scenario ->
+                Reader.waitForDeck(scenario)
+                Page.setLanguage(scenario, language)
+                shoot("$language-320-main")
+                if (tapIf(scenario, "#slidesButton")) {
+                    Reader.waitFor(scenario, "!document.getElementById('slidesSheet').hidden")
+                    Reader.waitFor(scenario, "document.querySelectorAll('#thumbList [data-drawn=yes]').length === 5")
+                    shoot("$language-320-sheet")
+                }
+            }
+            Reader.context.getSharedPreferences("reader", android.content.Context.MODE_PRIVATE).edit().clear().commit()
+        }
+    }
+
     @Test
     fun theScreens() {
+        assumeTrue("the wide run", !narrow)
         Reader.open(Reader.GARDEN).use { scenario ->
             Reader.waitForDeck(scenario)
             Reader.waitFor(scenario, "document.getElementById('stage').dataset.zoom === 'fit'")
@@ -77,22 +99,6 @@ class DesignShots {
             Reader.waitFor(scenario, "document.getElementById('findCount').textContent !== ''")
             shoot("find")
             Reader.js(scenario, "document.getElementById('findInput').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))")
-        }
-        for (language in listOf("zh-CN", "ja")) {
-            Reader.open(Reader.GARDEN).use { scenario ->
-                Reader.waitForDeck(scenario)
-                Page.setLanguage(scenario, language)
-                Page.narrow(scenario, 320)
-                shoot("$language-320-main")
-                if (tapIf(scenario, "#slidesButton")) {
-                    Reader.waitFor(scenario, "!document.getElementById('slidesSheet').hidden")
-                    Reader.waitFor(scenario, "document.querySelectorAll('#thumbList [data-drawn=yes]').length === 5")
-                    shoot("$language-320-sheet")
-                } else {
-                    shoot("$language-320-main-again")
-                }
-            }
-            Reader.context.getSharedPreferences("reader", android.content.Context.MODE_PRIVATE).edit().clear().commit()
         }
         Reader.open("android/damaged/truncated.pptx").use { scenario ->
             Reader.waitForFallback(scenario)
