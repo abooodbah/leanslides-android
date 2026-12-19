@@ -136,6 +136,8 @@ object Reader {
         val left = location[0] + view.width * 0.2f
         val right = location[0] + view.width * 0.8f
         val (from, to) = if (toNext) right to left else left to right
+        // What the page saw, for the failure message if the slide does not turn.
+        js(scenario, TOUCH_LOG)
         val down = SystemClock.uptimeMillis()
         touch(MotionEvent.ACTION_DOWN, down, down, from, y)
         for (step in 1..10) touch(MotionEvent.ACTION_MOVE, down, down + step * 12L, from + (to - from) * step / 10, y)
@@ -191,5 +193,13 @@ object Reader {
             " title: (document.getElementById('stateTitle')||{}).textContent," +
             " message: (document.getElementById('stateMessage')||{}).textContent," +
             " readerHidden: (document.getElementById('readerPane')||{}).hidden," +
-            " counter: (document.getElementById('slideCounter')||{}).textContent})"
+            " counter: (document.getElementById('slideCounter')||{}).textContent," +
+            " touches: window.__touchLog})"
+
+    private const val TOUCH_LOG =
+        "if (!window.__touchLog) { window.__touchLog = [];" +
+            " ['touchstart','touchmove','touchend','touchcancel','keydown'].forEach(function(type){" +
+            " document.addEventListener(type, function(e){ var t = (e.changedTouches || [])[0];" +
+            " if (window.__touchLog.length < 40) window.__touchLog.push(type + ' ' + (e.target.id || e.target.className || e.target.tagName) +" +
+            " (t ? ' ' + Math.round(t.clientX) + ',' + Math.round(t.clientY) + ' n' + e.touches.length : ' ' + e.key)); }, true); }); } 0"
 }
