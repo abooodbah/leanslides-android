@@ -40,7 +40,7 @@ class SlidesSheetTest {
     }
 
     private fun sheetShown(scenario: ActivityScenario<MainActivity>) =
-        Reader.js(scenario, "!document.getElementById('slidesSheet').hidden") == true
+        Reader.js(scenario, "(function(){var e=document.getElementById('slidesSheet');return !!e&&!e.hidden})()") == true
 
     @Test
     fun theButtonIsA48PxRoundButtonSixteenPxFromTheRightAndAboveTheBar() {
@@ -204,18 +204,32 @@ class SlidesSheetTest {
         }
     }
 
+    /**
+     * The sheet and the thumbnail pane in it stay out of the document until
+     * the first tap on the round button. With them in the page the first
+     * slide was drawn up to about 3 s later on the emulator in a third of the
+     * starts, so they are added when they are first wanted.
+     */
     @Test
-    fun theStripIsGoneAndNoThumbnailIsDrawnBeforeTheSheetFirstOpens() {
+    fun theStripIsGoneAndTheSheetAndNoThumbnailIsInThePageBeforeTheSheetFirstOpens() {
         Reader.open(Reader.GARDEN).use { scenario ->
             Reader.waitForDeck(scenario)
             Thread.sleep(1_500)
             assertEquals("the thumbnails are not under the slide", 0, Reader.count(scenario, ".reader > #thumbs"))
-            assertEquals("the thumbnail pane is in the sheet", 1, Reader.count(scenario, "#slidesSheet #thumbs"))
-            assertFalse("the sheet is closed", sheetShown(scenario))
+            assertEquals("the sheet is not in the page yet", 0, Reader.count(scenario, "#slidesSheet"))
+            assertEquals("nor its dimmed layer", 0, Reader.count(scenario, ".android-scrim"))
+            assertEquals("nor the thumbnail pane", 0, Reader.count(scenario, "#thumbs"))
             assertEquals("none drawn yet", 0, Reader.count(scenario, "#thumbList [data-drawn]"))
             assertEquals("the stage has the room the strip had", 0, Reader.count(scenario, ".android-strip"))
+            assertTrue("the round button is there from the start", Page.shown(scenario, "#slidesButton"))
             openSheet(scenario)
+            assertEquals("the thumbnail pane is in the sheet", 1, Reader.count(scenario, "#slidesSheet #thumbs"))
             Reader.waitFor(scenario, "document.querySelectorAll('#thumbList [data-drawn=yes]').length === 5")
+            Reader.tap(scenario, "#slidesSheet .android-sheet-close")
+            Reader.waitFor(scenario, "document.getElementById('slidesSheet').hidden")
+            openSheet(scenario)
+            assertEquals("one sheet after the second open", 1, Reader.count(scenario, "#slidesSheet"))
+            assertEquals("one pane after the second open", 1, Reader.count(scenario, "#thumbs"))
         }
     }
 
