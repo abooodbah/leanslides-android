@@ -443,8 +443,12 @@
     slidesSheet.close.title = t("close.escTitle");
     copyButton.setAttribute("aria-label", t("shortcut.copy"));
     copyButton.title = t("shortcut.copy");
-    byId("androidPrevious").setAttribute("aria-label", t("shortcut.previousSlide"));
-    byId("androidNext").setAttribute("aria-label", t("shortcut.nextSlide"));
+    [["androidPrevious", "shortcut.previousSlide"], ["androidNext", "shortcut.nextSlide"]].forEach(function (pair) {
+      var button = byId(pair[0]);
+      var name = t(pair[1]);
+      button.setAttribute("aria-label", name);
+      if (button.textContent !== name) button.textContent = name;
+    });
     var settingsName = t("settings.title");
     var gear = byId("settingsButton");
     if (gear && gear.getAttribute("aria-label") !== settingsName) {
@@ -525,12 +529,22 @@
 
     // Previous and next slide, beside the slide counter.
     var counter = byId("slideCounter");
-    var previous = el("button", { id: "androidPrevious", class: "android-step", type: "button" }, [icon("M10 3L5 8l5 5")]);
-    var next = el("button", { id: "androidNext", class: "android-step", type: "button" }, [icon("M6 3l5 5-5 5")]);
+    var previous = el("button", { id: "androidPrevious", class: "button button-secondary android-step", type: "button" }, []);
+    var next = el("button", { id: "androidNext", class: "button button-secondary android-step", type: "button" }, []);
     previous.addEventListener("click", function () { press("PageUp"); });
     next.addEventListener("click", function () { press("PageDown"); });
     counter.parentNode.insertBefore(previous, counter);
     counter.parentNode.appendChild(next);
+    // The ends are dimmed: the first slide has no previous, the last no next.
+    function ends() {
+      var numbers = (counter.textContent.match(/\d+/g) || []).map(Number);
+      var here = numbers[0];
+      var total = numbers[numbers.length - 1];
+      previous.disabled = !(numbers.length >= 2 && here > 1);
+      next.disabled = !(numbers.length >= 2 && here < total);
+    }
+    new MutationObserver(ends).observe(counter, { childList: true, characterData: true, subtree: true });
+    ends();
 
     // Previous and next match, in the find field.
     var find = byId("findInput");

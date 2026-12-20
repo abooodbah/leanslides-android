@@ -340,11 +340,11 @@ jobs:
 
   design-shots:
     name: Design review screenshots
-    # Only for pull requests from slides/design branches. Each image is
+    # Only for pull requests from slides/design branches, the bottom bar and the empty screen. Each image is
     # attached to check runs on the pull request's head commit as base64
     # parts, because artifacts cannot be fetched from where the maintainer
     # reviews this. scripts/fetch-screenshots.sh puts them back together.
-    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'slides/design')
+    if: github.event_name == 'pull_request' && (startsWith(github.head_ref, 'slides/design') || github.head_ref == 'slides/bottom-bar' || github.head_ref == 'slides/empty-page')
     runs-on: ubuntu-24.04
     permissions:
       contents: read

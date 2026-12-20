@@ -23,6 +23,7 @@ object ReaderAssets {
         "android-host.js" to "android/android-host.js",
         "android.css" to "android/android.css",
         "android-open-elsewhere.svg" to "android/android-open-elsewhere.svg",
+        "android-previous-page.svg" to "android/android-previous-page.svg",
         "android-notes.svg" to "android/android-notes.svg",
         "android-present.svg" to "android/android-present.svg",
     )

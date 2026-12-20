@@ -239,12 +239,37 @@ object Reader {
      * may not write to the clipboard, for one).
      */
     fun tap(scenario: ActivityScenario<MainActivity>, selector: String) {
+        waitUntilStill(scenario, selector)
         val box = js(
             scenario,
             "(function(){var r=document.querySelector(${JSONObject.quote(selector)}).getBoundingClientRect();" +
                 "return [r.left+r.width/2, r.top+r.height/2]})()",
         ) as org.json.JSONArray
         tapAt(scenario, box.getDouble(0), box.getDouble(1), "tap on $selector")
+    }
+
+    /**
+     * Waits until [selector] has stayed where it is for 200 ms. A tap that
+     * lands while the page is still moving the button can be lost.
+     */
+    private fun waitUntilStill(scenario: ActivityScenario<MainActivity>, selector: String) {
+        val deadline = SystemClock.uptimeMillis() + 5_000
+        var last = ""
+        var since = SystemClock.uptimeMillis()
+        while (SystemClock.uptimeMillis() < deadline) {
+            val now = js(
+                scenario,
+                "(function(){var e=document.querySelector(${JSONObject.quote(selector)});if(!e)return '';var r=e.getBoundingClientRect();" +
+                    "return [r.left,r.top,r.width,r.height].join(',')})()",
+            ) as? String ?: ""
+            if (now != last) {
+                last = now
+                since = SystemClock.uptimeMillis()
+            } else if (now.isNotEmpty() && SystemClock.uptimeMillis() - since >= 200) {
+                return
+            }
+            SystemClock.sleep(50)
+        }
     }
 
     /** A real tap at the page point ([x], [y]) in CSS pixels. */
