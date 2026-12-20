@@ -24,8 +24,8 @@ class ReleaseTest {
 
     @Test
     fun theVersionIsARelease() {
-        assertEquals("0.1.0", version)
-        assertEquals("1", Regex("""versionCode = (\d+)""").find(text("app/build.gradle.kts"))!!.groupValues[1])
+        assertEquals("0.2.0", version)
+        assertEquals("2", Regex("""versionCode = (\d+)""").find(text("app/build.gradle.kts"))!!.groupValues[1])
     }
 
     @Test

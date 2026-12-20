@@ -39,6 +39,7 @@ class RepositoryTextTest {
         "README.md",
         "CHANGELOG.md",
         "docs/releases/v0.1.0.md",
+        "docs/releases/v0.2.0.md",
         "scripts/measure.sh",
         "scripts/build-comparison.sh",
         ".github/workflows/ci.yml",
