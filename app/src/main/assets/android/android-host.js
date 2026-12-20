@@ -335,6 +335,7 @@
     closeSheet(false);
     sheet = opening;
     returnFocus = opening.button;
+    opening.attach();
     opening.element.hidden = false;
     opening.scrim.hidden = false;
     opening.button.setAttribute("aria-expanded", "true");
@@ -352,9 +353,16 @@
     var heading = el("h2", { id: name + "SheetTitle" });
     var close = el("button", { type: "button", class: "android-sheet-close" }, [icon("M4 4l8 8M12 4l-8 8")]);
     element.appendChild(el("div", { class: "android-sheet-head" }, [heading, close]));
-    document.body.appendChild(scrim);
-    document.body.appendChild(element);
-    var made = { name: name, element: element, scrim: scrim, heading: heading, close: close, button: button, opened: opened };
+    // The sheet is added to the page when it is first opened (attach): with
+    // it, and the thumbnail pane in it, in the page from the start, the first
+    // slide was drawn up to about 3 s later in a third of the starts on the
+    // emulator.
+    var made = { name: name, element: element, scrim: scrim, heading: heading, close: close, button: button, opened: opened,
+      attach: function () {
+        if (element.parentNode) return;
+        document.body.appendChild(scrim);
+        document.body.appendChild(element);
+      } };
     scrim.addEventListener("click", function () { closeSheet(true); });
     close.addEventListener("click", function () { closeSheet(true); });
     button.setAttribute("aria-haspopup", "dialog");
