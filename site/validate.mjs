@@ -19,9 +19,9 @@ const GROUP = "https://groups.google.com/g/lean-apps-testers";
 const PLAY = `https://play.google.com/apps/testing/io.github.abooodbah.${APP}`;
 const POLICY = "https://abooodbah.github.io/privacy/android/";
 // False until a release exists. Before it, the page offers nothing to install:
-// no Play tester page, no testers group and no releases page. The pull request
-// that follows the first release sets this to true with the sign-up steps.
-const RELEASED = false;
+// no Play tester page, no testers group and no releases page. True since
+// v0.1.0: the page has the closed-test sign-up steps and the releases page.
+const RELEASED = true;
 
 const siteRoot = dirname(fileURLToPath(import.meta.url));
 const failures = [];

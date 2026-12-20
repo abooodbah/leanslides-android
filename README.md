@@ -6,8 +6,41 @@ never run. It works offline and has no network permission.
 
 It is the Android version of desktop
 [LeanSlides](https://github.com/abooodbah/leanslides) 0.2.0 and draws slides
-with the same reader page and the same C++ core. It is not released yet; see
-`PROGRESS.md` for where the work stands.
+with the same reader page and the same C++ core. Version 0.1.0 is a
+pre-release; on Google Play it is in a closed test and not yet public.
+
+## Try it (closed test)
+
+To try it, follow the steps below or on the
+[LeanSlides for Android site](https://abooodbah.github.io/leanslides-android/):
+
+1. Join the [Lean Apps testers group](https://groups.google.com/g/lean-apps-testers)
+   with the Google account you use on your phone.
+2. On your phone, open the
+   [LeanSlides tester page](https://play.google.com/apps/testing/io.github.abooodbah.leanslides),
+   tap **Become a tester**, then install LeanSlides from Google Play.
+
+If the tester page says the app is not available yet, Google is still
+reviewing the test; try again a day later. Google asks testers to keep the
+app installed for 14 days. The APK is also attached to each
+[Android release](https://github.com/abooodbah/leanslides-android/releases).
+
+What changed in each version is in [CHANGELOG.md](CHANGELOG.md), and the
+notes of each release are in [docs/releases/](docs/releases/).
+
+## Checking a download
+
+Each file on a release page has a `.sha256` file beside it. The APK and the
+bundle also carry a build provenance attestation: a record, signed through
+GitHub, that the file was built by this repository's release workflow from
+the tagged source. To check a downloaded file with the GitHub CLI:
+
+```sh
+gh attestation verify <file> --repo abooodbah/leanslides-android
+```
+
+This shows where a file was built. It is not code signing: Android checks
+the APK's own signature when it installs it.
 
 ## What it does
 
