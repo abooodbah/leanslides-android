@@ -5,12 +5,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="app_name" translatable="false">LeanSlides</string>
 
-    <!-- The empty screen: desktop state.emptyTitle, state.emptyMessage and
-         open.presentation. -->
-    <string name="empty_title">Read presentations without opening an editor.</string>
-    <string name="empty_message">Open a .pptx file to read it here. LeanSlides never runs macros.</string>
-    <string name="open_presentation">Open presentation</string>
-
     <!-- Android only, in English in every language (listed in the pull
          request). The desktop has no such cases: its limit is 512 MiB, it
          reads files from disk, and WebView2 updates itself. -->
