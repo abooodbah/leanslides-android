@@ -5,11 +5,11 @@ It opens .pptx, .ppsx and .potx files, and the macro-enabled .pptm, .ppsm and .p
 Open a file from your file manager, from an email attachment or from your browser's downloads with "Open with", share a file to LeanSlides, or use the Open button inside the app.
 
 What it does:
-- One slide at a time, fitted to the screen. Swipe or use the buttons under the slide to move.
+- One slide at a time, fitted to the screen. Swipe or use the buttons in the bottom bar to move.
 - Pinch to zoom; a double tap fits the slide again
-- Slide thumbnails in a strip under the slide; tap one to go to it
+- Slide thumbnails in a Slides sheet that a round button opens; tap one to go to it
 - Present: full screen in landscape; tap or swipe to move on, back to stop
-- Speaker notes under the slide, shown or hidden from the menu
+- Speaker notes under the slide, shown or hidden with the Notes button
 - Find in every slide and in the notes, with next and previous match
 - Copy the text of a slide
 - Charts, SmartArt, video and similar objects show the picture the file stores for them, or a labelled box where there is none
