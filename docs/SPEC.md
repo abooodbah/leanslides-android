@@ -63,26 +63,31 @@ The app answers the same addresses as the desktop's Windows host
 ## 4. On a phone
 
 - **One slide at a time**, fitted to the screen width. Swipe left or right,
-  or the on-screen previous and next buttons, to move. Pinch to zoom; a
+  or the previous and next buttons in the bottom bar, to move. Pinch to zoom; a
   double tap fits the slide again. While zoomed, a swipe moves the slide
   instead of changing it. Rotation keeps the current slide (the activity
   handles the change itself; the page stays).
-- **Thumbnails** in a strip under the slide, drawn only as they come into
-  view and dropped when far away, by the desktop's own code. Tap one to go to
-  it.
+- **Thumbnails** in the Slides sheet, a bottom sheet that the round button
+  above the bottom bar opens, as two columns. They are drawn only as they come
+  into view and dropped when far away, by the desktop's own code, and none is
+  drawn or placed in the page before the sheet is first opened. Tap one to go
+  to it.
 - **Present**: full screen in landscape with the system bars hidden. A tap or
   a swipe moves on; back ends it and the phone returns to how it was. Slides
   hidden in the show are passed over, as on the desktop.
-- **Speaker notes** under the slide, shown or hidden from the menu.
+- **Speaker notes** under the slide, shown or hidden with the Notes button in
+  the second row of the top bar.
 - **Find** in every slide and its notes, with next and previous match
   buttons, using the desktop's search over `details.json`.
-- **Copy** the slide's text from the menu.
+- **Copy** the slide's text with the Copy button in the second row.
 - **Open in another app** hands the file to another viewer or editor through
   the system chooser, with a read grant, never to LeanSlides itself.
-- The menu holds Notes, Present, Copy slide text, Open in another app, Open
-  and Settings. Each item drives the desktop's own button or keyboard
-  shortcut, so the reader code stays the desktop's.
-- **Settings sheet**: the five themes (System, Light, Dark, Dim, Dusk), the
+- There is no menu. The first row of the top bar holds the file name, the
+  theme dot, Settings, Open in another app and Open; the second holds Find
+  and the Notes, Copy and Present icon buttons. Each button drives the
+  desktop's own button or keyboard shortcut, so the reader code stays the
+  desktop's. The bottom bar is one row: previous, the slide position, next.
+- **Settings** is a bottom sheet: the five themes (System, Light, Dark, Dim, Dusk), the
   Language choice (System, English, 简体中文, 日本語) and the app's version.
   The desktop's keyboard shortcut list is hidden on a phone.
 - **Empty and error screens** are the reader page's own state pane under the

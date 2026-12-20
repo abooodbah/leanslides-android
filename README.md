@@ -11,9 +11,10 @@ with the same reader page and the same C++ core. It is not released yet; see
 
 ## What it does
 
-- One slide at a time, fitted to the screen. Swipe or use the buttons under
-  the slide to move; pinch to zoom, double tap to fit again.
-- Thumbnails in a strip under the slide, drawn only as they come into view.
+- One slide at a time, fitted to the screen. Swipe or use the buttons in the
+  bottom bar to move; pinch to zoom, double tap to fit again.
+- Thumbnails in a Slides sheet that a round button opens, drawn only as they
+  come into view.
 - Present: full screen in landscape; tap or swipe to move on, back to stop.
 - Speaker notes, Find in every slide and its notes, copy a slide's text.
 - Open in another app, through Android's chooser.
