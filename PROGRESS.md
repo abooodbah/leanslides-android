@@ -49,6 +49,17 @@ file comes from.
   right-to-left screenshots from the CI emulator, the site in `site/`
   (no download until a release) and the measured numbers in the README.
 
+## 0.2.0, the phone layout round
+
+Pull requests #9 (two-row top bar, round Slides button, Slides sheet,
+settings sheet), #11 (the page's own empty and error screens, the page
+starts without a file), #12 (one-row bottom bar like LeanBook's), #13 (the
+sheet and thumbnails enter the page on first open, which brought the start
+with a file back from a median of 4917 ms toward 0.1.0's), #14 (spec,
+README, store text, site and new screenshots) and the version pull request
+(#15). Measured numbers, with what is left of the slow starts, are in
+`docs/releases/v0.2.0.md`.
+
 ## In progress
 
 Step 6, `slides/version-0.1.0`, pull request #6: version 0.1.0, the
@@ -101,8 +112,34 @@ the upload key, as a workflow artifact for 7 days, for upload to Play
 Console. The tag's message and the release notes are the 0.1.0 entry of
 `CHANGELOG.md`.
 
+### Release 0.2.0 from a PC
+
+The commit to tag is the merge commit of the version pull request (#15).
+From a clone of this repository, with the GitHub CLI signed in as the
+maintainer:
+
+```sh
+git fetch origin
+git checkout "$(git log origin/main -1 --format=%H --grep='(#15)$')"
+tail -n +3 docs/releases/v0.2.0.md > /tmp/v0.2.0-notes.txt
+git tag -a v0.2.0 -F /tmp/v0.2.0-notes.txt --cleanup=whitespace
+git push origin v0.2.0
+gh release create v0.2.0 --prerelease \
+  --title "$(head -n 1 docs/releases/v0.2.0.md | sed 's/^# //')" \
+  --notes-file docs/releases/v0.2.0.md --verify-tag
+gh workflow run release.yml -f tag=v0.2.0
+gh workflow run play-bundle.yml -f tag=v0.2.0
+```
+
 ## Known gaps
 
+- Starts with a file are slower and more spread out than in 0.1.0 on the
+  emulator (about two groups of times); the cause that remains is not
+  known. Numbers are in the 0.2.0 release notes.
+- Branches left on GitHub because deleting them from here was refused:
+  `slides/probe-*`, `slides/tail-*`, `slides/mut-*`, `slides/measure-trace`,
+  `slides/design-before`, `slides/design-tests`, `slides/empty-red`,
+  `slides/empty-page`, `slides/bottom-bar`.
 - The branch `slides/mutation-check` (used for two CI mutation runs in step
   1) is still on GitHub; deleting it from here was refused.
 - Merge commits made through the API have GitHub as committer.
