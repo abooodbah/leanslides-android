@@ -25,7 +25,12 @@ class ReaderTest {
             Reader.waitForDeck(scenario)
             assertEquals("smoke.pptx", Reader.text(scenario, "#fileName"))
             assertEquals("Slide 1 of 3", Reader.text(scenario, "#slideCounter"))
+            // The thumbnail pane is added to the page with the sheet, on the first open.
+            Reader.tap(scenario, "#slidesButton")
+            Reader.waitFor(scenario, "!document.getElementById('slidesSheet').hidden")
             assertEquals(3, Reader.count(scenario, "#thumbList > li"))
+            Reader.tap(scenario, "#slidesSheet .android-sheet-close")
+            Reader.waitFor(scenario, "document.getElementById('slidesSheet').hidden")
             assertTrue(Reader.text(scenario, "#stage").orEmpty().contains("LeanSlides smoke test"))
         }
     }
@@ -45,10 +50,10 @@ class ReaderTest {
     fun thumbnailsAreInTheSlidesSheetAndATapGoesToTheSlide() {
         Reader.open(Reader.LONG).use { scenario ->
             Reader.waitForDeck(scenario)
-            assertEquals(300, Reader.count(scenario, "#thumbList > li"))
             assertEquals("the strip under the slide is gone", false, Page.shown(scenario, "#thumbs"))
             Reader.tap(scenario, "#slidesButton")
             Reader.waitFor(scenario, "!document.getElementById('slidesSheet').hidden")
+            assertEquals(300, Reader.count(scenario, "#thumbList > li"))
             Reader.waitFor(scenario, "document.querySelector('#thumbList > li:nth-child(5) .slide')")
             Reader.tap(scenario, "#thumbList > li:nth-child(5) button")
             Reader.waitFor(scenario, "document.getElementById('slideCounter').textContent === 'Slide 5 of 300'")
