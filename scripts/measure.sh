@@ -198,7 +198,7 @@ for round in $(seq 1 "$ROUNDS"); do
     for _ in $(seq 1 "$STARTS_PER_ROUND"); do
       adb logcat -c
       captures=$(adb shell sh /data/local/tmp/on-screen.sh "$pkg" "content://$pkg.fixtures/${SMALL[$label]}" "${TYPE[$label]}" 7 | tr -d '\r')
-      seen=$(awk '{ at[NR] = $1; band[NR] = $2 } END { n = NR; while (n > 1 && band[n - 1] == band[NR]) n--; print n > 1 ? at[n] : "NA" }' <<<"$captures")
+      seen=$(awk '{ at[NR] = $1; band[NR] = $2 } END { n = NR; while (n > 1 && band[n - 1] == band[NR]) n--; print (n > 1 ? at[n] : "NA") }' <<<"$captures")
       drawn=$(fully_drawn "$label" 5)
       log "screen round $round $label: slide on the screen $seen ms, said drawn $drawn ms, $(wc -l <<<"$captures") captures, changes: $(awk '$2 != last { printf "%s %s; ", $1, $2; last = $2 }' <<<"$captures")"
       SEEN[$label]+="$seen"$'\n'
