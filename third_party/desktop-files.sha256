@@ -1,4 +1,4 @@
-# Copied unchanged from github.com/abooodbah/leanslides at 130f73f (130f73f)
+# Copied unchanged from github.com/abooodbah/leanslides at v0.4.0 (f881f2e)
 # by scripts/update-core.sh. Check with: sha256sum -c <(grep -v '^#' third_party/desktop-files.sha256)
 3b646991d30055a93a4ecc499713d4347953a74a947ecab435ab72070cbdab0e  app/src/main/assets/reader/fonts/ibm-plex-sans-latin-400-normal.woff2
 0717336fb31fcdcde4b8deb3675bb4a0f7f6d484864afcd6751ac29975962203  app/src/main/assets/reader/fonts/ibm-plex-sans-latin-500-normal.woff2
