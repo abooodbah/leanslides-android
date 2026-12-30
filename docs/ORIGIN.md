@@ -6,7 +6,7 @@ are read only from here; nothing is changed in them.
 | Source | Tag or commit | What it gives |
 | --- | --- | --- |
 | [abooodbah/leandoc-android](https://github.com/abooodbah/leandoc-android) | `v0.4.0` (b43656a) | The Android skeleton: Gradle setup, NDK and CMake setup, the JNI pattern, the WebView host, CI, measurement and mutation scripts, store and site layout |
-| [abooodbah/leanslides](https://github.com/abooodbah/leanslides) | 7912411, a commit after `v0.3.1` | The presentation core (`src/core/`), the reader page (`assets/`), the host contract (`docs/HOST.md`, `src/windows/DeckUrl.h`, `HostJson.h`), the tests and fixture generators, the icon |
+| [abooodbah/leanslides](https://github.com/abooodbah/leanslides) | 130f73f, a commit after `v0.3.1` | The presentation core (`src/core/`), the reader page (`assets/`), the host contract (`docs/HOST.md`, `src/windows/DeckUrl.h`, `HostJson.h`), the tests and fixture generators, the icon |
 
 Files are ported from the tag or commit named above, never from a later
 `main`. The desktop commit is to be replaced by the tag of the desktop
