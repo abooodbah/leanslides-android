@@ -55,9 +55,12 @@ The app answers the same addresses as the desktop's Windows host
   signature (`IsServableMediaType`).
 - Messages: the page posts the desktop's messages (`ready`, `rendered`,
   `renderFailed`, `open`, `openInEditor`, `link`, `setTheme`,
-  `setLanguage`, `present`, `reload`); tab and recent-file messages are
+  `setLanguage`, `present`, `reload`, `clearPlaces`); tab and recent-file messages are
   ignored. The app sends `host`, `theme`, `empty`, `status`, `document`,
-  `fallback` and `presenting`.
+  `fallback`, `presenting` and `placesCleared`. The page asks for its
+  message port (`/android-connect`) while it is still loading, and is told in
+  its address when a file is on its way (`opening=1`), so that the slide is
+  the first thing it draws.
 - Links go to another app only after the core's `NormalizeExternalLink`
   accepts them (http, https with a host, mailto), after the page's own
   confirmation dialog, through Android's chooser.
@@ -90,7 +93,8 @@ The app answers the same addresses as the desktop's Windows host
   desktop's own button or keyboard shortcut, so the reader code stays the
   desktop's. The bottom bar is one row: previous, the slide position, next.
 - **Settings** is a bottom sheet: the five themes (System, Light, Dark, Dim, Dusk), the
-  Language choice (System, English, 简体中文, 日本語) and the app's version.
+  Language choice (System, English, 简体中文, 日本語), "Forget all reading
+  positions" and the app's version.
   The desktop's keyboard shortcut list is hidden on a phone.
 - **Empty and error screens** are the reader page's own state pane under the
   same two-row top bar, as in LeanDoc Android. The page starts when the app
@@ -121,7 +125,8 @@ gets an empty list).
 
 - No `INTERNET` permission, no storage permission, no analytics, crash
   reporting or ads. The app reads a file with the grant of the intent that
-  brought it and never writes to it.
+  brought it and never writes to it. It keeps the theme, the language and the
+  reading positions (section 9), and nothing else.
 - WebView: JavaScript on for the app's own page only; no file or content
   access; no DOM storage; Safe Browsing and metrics off; no new windows.
 - Every request the page makes outside the app's own origin is refused.
@@ -149,3 +154,38 @@ gets an empty list).
   does not).
 - The desktop's core, model and host logic tests run on the shipped copy of
   the core on the CI host, with a large set of damaged files.
+
+## 9. Reading positions
+
+A presentation reopens on the slide it was last left on. The rules are the
+desktop's (`docs/HOST.md`, "Reading positions", and `core/Places.h`):
+
+- Kept per presentation: a hash of the file's list of parts with their sizes
+  and checksums, a hash of its name with its creation date and author, the
+  slide's number, and the time. The file's address (`content://`) is not
+  used: another app gives the same file another address the next time, and
+  the app asks for no lasting access to it.
+- The place with the same content wins, else the newest with the same name
+  hash, which is an edited file. An edited file opens on the same slide
+  number; slides added or removed before it are not followed. A place past
+  the end opens the last slide.
+- A presentation that never left its first slide is not recorded. At most
+  1,000 are kept and the oldest goes first.
+
+On the phone:
+
+- The text is in `places.txt` in the app's no-backup folder, written to a new
+  file that then takes the old one's place (`AtomicFile`). It is written
+  400 ms after a slide change and in `onPause`, the last moment Android
+  promises before it ends an app.
+- A missing, damaged or unwritable file never stops a presentation from
+  opening.
+- A file read again while it is open, a rotation, and a new page after the
+  WebView's own process ended all keep the slide on screen.
+- Present is not changed: the Present button starts at the first shown slide,
+  as before. The place follows the slide on screen, also during a show, so
+  after a show it is the slide the show ended on.
+- "Forget all reading positions" in the settings deletes the file. The slide
+  on screen is recorded again only once another slide is shown.
+- The page is given the place with the presentation and draws that slide
+  first. Slide 1 is not drawn before it.

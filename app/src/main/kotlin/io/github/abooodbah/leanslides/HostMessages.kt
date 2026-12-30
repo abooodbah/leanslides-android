@@ -25,6 +25,8 @@ object HostMessages {
 
     fun empty(): String = "{\"type\":\"empty\",\"recent\":[]}"
 
+    fun placesCleared(): String = "{\"type\":\"placesCleared\"}"
+
     fun status(message: String, tone: String): String =
         "{\"type\":\"status\",\"message\":${q(message)},\"tone\":${q(tone)}}"
 
@@ -36,9 +38,16 @@ object HostMessages {
 
     fun deckUrl(tab: Int, generation: Int): String = "${ReaderAssets.DECK_PREFIX}$tab/$generation/"
 
+    /**
+     * [place] is the slide the file was left on, from 0. [first] is that slide
+     * as the core gives it (Deck.firstSlide), so the page need not ask for it.
+     */
     fun document(tab: Int, generation: Int, fileName: String, index: String, place: Int = 0, first: String? = null): String =
         "{\"type\":\"document\",\"tab\":$tab,\"generation\":$generation,\"fileName\":${q(fileName)}," +
-            "\"displayPath\":\"\",\"deckUrl\":${q(deckUrl(tab, generation))},\"index\":$index}"
+            "\"displayPath\":\"\",\"deckUrl\":${q(deckUrl(tab, generation))}," +
+            (if (place > 0) "\"place\":$place," else "") +
+            (if (first != null) "\"first\":$first," else "") +
+            "\"index\":$index}"
 
     fun fallback(tab: Int, generation: Int, fileName: String, report: String): String =
         "{\"type\":\"fallback\",\"tab\":$tab,\"generation\":$generation,\"fileName\":${q(fileName)}," +

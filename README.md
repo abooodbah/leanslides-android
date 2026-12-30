@@ -17,6 +17,7 @@ with the same reader page and the same C++ core. It is not released yet; see
   come into view.
 - Present: full screen in landscape; tap or swipe to move on, back to stop.
 - Speaker notes, Find in every slide and its notes, copy a slide's text.
+- A presentation reopens on the slide you left it on.
 - Open in another app, through Android's chooser.
 - Five themes and the interface in English, Simplified Chinese and Japanese,
   set from a settings sheet that also shows the version.
@@ -29,6 +30,14 @@ The app requests no permissions, including no network permission. Files are
 read with the access the opening app grants and are never changed. Macros,
 OLE objects and ActiveX controls never run, and the page refuses every
 request outside the app, so nothing a presentation links to is fetched.
+
+The app keeps the chosen theme and language, and the last slide you saw in
+each presentation, on the phone only. A slide is kept as two hashes, a slide
+number and a time, without the file's name and without anything from the
+slides. The hashes are not a secret: someone who has a copy of a presentation
+and can read the app's own files could check whether it was opened. "Forget
+all reading positions" in the settings deletes them, and so does uninstalling
+the app.
 
 ## Measured numbers
 

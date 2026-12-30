@@ -52,8 +52,18 @@
         else delete table[key];
       });
       if (table["theme.system"]) table["language.auto"] = table["theme.system"];
+      var words = PHONE_WORDS[language];
+      if (words && table["places.note"]) table["places.note"] = table["places.note"].replace(words[0], words[1]);
     });
   }
+
+  // The desktop's note on reading positions names the computer.
+  var PHONE_WORDS = {
+    "en": ["on this computer only", "on this phone only"],
+    "zh-CN": ["只保存在这台电脑上", "只保存在这部手机上"],
+    "ja": ["このコンピューターだけ", "このスマートフォンだけ"],
+    "ru": ["только на этом компьютере", "только на этом телефоне"]
+  };
 
   // i18n.js sets window.LeanSlidesStrings once; the strings are added at that
   // moment, before reader.js reads any of them.

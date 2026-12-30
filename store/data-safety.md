@@ -23,14 +23,16 @@ Why "no" is accurate:
 - The file a user opens is read in memory to show it and is not stored or
   sent anywhere. While Android keeps the screen's saved state, that state
   holds the open file's content:// address, so the file can be shown again
-  after a restart of the app process. The app saves only the chosen theme
-  and the chosen language, on the device, and turns off Android backup
-  (`android:allowBackup="false"`).
+  after a restart of the app process. The app saves only the chosen theme,
+  the chosen language, and the last slide seen in each of the last 1,000
+  presentations, on the device, and turns off Android backup
+  (`android:allowBackup="false"`). A slide is saved as two hashes, a slide
+  number and a time, without the file's name or anything from the slides.
 - Macros are never run in .pptm, .ppsm and .potm files, and OLE objects
   and ActiveX controls are never run in any file. Pictures, videos and
   backgrounds a presentation links to on the internet are never fetched;
   the page refuses every request outside the app (tested with the
   desktop's `network.pptm`).
 
-Data deletion: nothing to delete. Uninstalling removes the two saved
-settings.
+Data deletion: "Forget all reading positions" in the settings deletes the
+saved slides. Uninstalling removes them and the two saved settings.

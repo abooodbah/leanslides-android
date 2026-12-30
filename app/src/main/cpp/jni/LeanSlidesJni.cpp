@@ -17,6 +17,7 @@
 #include <string>
 
 #include "core/Links.h"
+#include "core/Places.h"
 #include "core/SlideCore.h"
 #include "windows/DeckUrl.h"
 
@@ -128,6 +129,59 @@ jbyteArray Media(JNIEnv* env, jclass, jlong handle, jbyteArray id, jobjectArray 
     return nullptr;
 }
 
+// The keys cross as "<content key>\t<name key>"; the name key can be empty.
+core::PlaceKeys KeysFrom(const std::string& text) {
+    const std::size_t tab = text.find('\t');
+    if (tab == std::string::npos) return {};
+    return {text.substr(0, tab), text.substr(tab + 1)};
+}
+
+jbyteArray PlaceKeys(JNIEnv* env, jclass, jlong handle, jbyteArray name) {
+    try {
+        if (handle == 0) return nullptr;
+        const core::PlaceKeys keys = (*FromLong(handle))->PlaceKeysFor(FromBytes(env, name));
+        return ToBytes(env, keys.content + '\t' + keys.name);
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+jint PlaceGet(JNIEnv* env, jclass, jbyteArray text, jbyteArray keys) {
+    try {
+        core::PlaceStore places;
+        places.Load(FromBytes(env, text));
+        const auto slide = places.Get(KeysFrom(FromBytes(env, keys)));
+        return slide ? static_cast<jint>(*slide) : -1;
+    } catch (...) {
+        return -1;
+    }
+}
+
+jbyteArray PlaceSet(JNIEnv* env, jclass, jbyteArray text, jbyteArray keys, jint slide, jlong seconds) {
+    try {
+        if (slide < 0 || seconds < 0) return nullptr;
+        core::PlaceStore places;
+        places.Load(FromBytes(env, text));
+        if (!places.Set(KeysFrom(FromBytes(env, keys)), static_cast<std::uint32_t>(slide),
+                        static_cast<std::uint64_t>(seconds))) {
+            return nullptr;
+        }
+        return ToBytes(env, places.Serialize());
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+jbyteArray FirstSlide(JNIEnv* env, jclass, jlong handle, jint place) {
+    try {
+        if (handle == 0 || place < 0) return nullptr;
+        const std::string first = (*FromLong(handle))->FirstSlideJson(static_cast<std::size_t>(place));
+        return first.empty() ? nullptr : ToBytes(env, first);
+    } catch (...) {
+        return nullptr;
+    }
+}
+
 void Close(JNIEnv*, jclass, jlong handle) {
     delete FromLong(handle);
 }
@@ -195,6 +249,10 @@ const JNINativeMethod kMethods[] = {
     {const_cast<char*>("slide"), const_cast<char*>("(JI[[B)[B"), reinterpret_cast<void*>(Slide)},
     {const_cast<char*>("details"), const_cast<char*>("(J)[B"), reinterpret_cast<void*>(Details)},
     {const_cast<char*>("media"), const_cast<char*>("(J[B[[B)[B"), reinterpret_cast<void*>(Media)},
+    {const_cast<char*>("placeKeys"), const_cast<char*>("(J[B)[B"), reinterpret_cast<void*>(PlaceKeys)},
+    {const_cast<char*>("placeGet"), const_cast<char*>("([B[B)I"), reinterpret_cast<void*>(PlaceGet)},
+    {const_cast<char*>("placeSet"), const_cast<char*>("([B[BIJ)[B"), reinterpret_cast<void*>(PlaceSet)},
+    {const_cast<char*>("firstSlide"), const_cast<char*>("(JI)[B"), reinterpret_cast<void*>(FirstSlide)},
     {const_cast<char*>("close"), const_cast<char*>("(J)V"), reinterpret_cast<void*>(Close)},
     {const_cast<char*>("normalizeLink"), const_cast<char*>("([B)[B"), reinterpret_cast<void*>(NormalizeLink)},
 };

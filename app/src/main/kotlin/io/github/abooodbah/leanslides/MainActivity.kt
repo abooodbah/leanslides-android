@@ -45,6 +45,7 @@ import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import kotlin.math.roundToInt
 
 /**
@@ -73,7 +74,19 @@ class MainActivity : Activity() {
     private sealed interface Shown {
         data object Empty : Shown
 
-        class Presentation(val name: String, val tab: Int, val generation: Int, val deck: Deck, val index: String) : Shown
+        /** [first] is slide number [slide] with its model, for as long as that is the slide on screen. */
+        class Presentation(
+            val name: String,
+            val tab: Int,
+            val generation: Int,
+            val deck: Deck,
+            val index: String,
+            val places: Places.Keys?,
+            var slide: Int,
+            var first: String?,
+            /** Whether the slide on screen has been remembered, or is not to be until another one is. */
+            var remembered: Boolean,
+        ) : Shown
 
         /**
          * [report] gives the core's report, which the page translates, or the
@@ -153,6 +166,13 @@ class MainActivity : Activity() {
         applyBarColors()
     }
 
+    /** The last moment Android promises before it may end the app. */
+    override fun onPause() {
+        super.onPause()
+        main.removeCallbacks(savePlaces)
+        Places.save(this)
+    }
+
     override fun onDestroy() {
         worker.shutdownNow()
         // Messages the page sent just before this can still be queued on the
@@ -194,11 +214,13 @@ class MainActivity : Activity() {
         val next = ++generation
         if (!again) tab = next
         val tab = tab
+        // Read again, the file stays where it is on the page.
+        val here = if (again) (shown as? Shown.Presentation)?.slide else null
         loading = true
         // Reading starts before the page does: making the WebView keeps this
         // thread busy for longer than reading most files takes.
         worker.execute {
-            val result = load(uri, tab, next)
+            val result = load(uri, tab, next, here)
             main.post {
                 if (load != loads || isDestroyed) {
                     (result as? Shown.Presentation)?.deck?.close()
@@ -217,7 +239,7 @@ class MainActivity : Activity() {
         if (!startReader()) loads++
     }
 
-    private fun load(uri: Uri, tab: Int, generation: Int): Shown {
+    private fun load(uri: Uri, tab: Int, generation: Int, here: Int?): Shown {
         val name = displayName(uri)
         val bytes = try {
             // Only content URIs carry a grant from the sending app. Paths and
@@ -244,7 +266,10 @@ class MainActivity : Activity() {
         Log.i(TIMING, "core opened ${bytes.size} bytes in ${SystemClock.uptimeMillis() - started} ms")
         val report = String(opened.report, Charsets.UTF_8)
         val deck = opened.deck
-        return if (deck != null) Shown.Presentation(name, tab, generation, deck, report) else Shown.Fallback(name, tab, generation) { report }
+        if (deck == null) return Shown.Fallback(name, tab, generation) { report }
+        val keys = deck.placeKeys(name)
+        val slide = here ?: keys?.let { Places.get(this, it) } ?: 0
+        return Shown.Presentation(name, tab, generation, deck, report, keys, slide, deck.firstSlide(slide), remembered = here != null)
     }
 
     private fun failed(name: String, tab: Int, generation: Int, code: String, message: Int, sourceBytes: Long): Shown =
@@ -497,15 +522,53 @@ class MainActivity : Activity() {
                 sendHost()
                 if (shown is Shown.Fallback) sendCurrentView()
             }
+            ReaderCommand.ClearPlaces -> clearPlaces()
             is ReaderCommand.Link -> followLink(command.href)
             is ReaderCommand.Present -> setPresenting(command.on)
             is ReaderCommand.Rendered -> {
                 phase("rendered")
                 Log.i(TIMING, "rendered slide ${command.slide} in ${command.ms} ms")
                 if (awaitingFirstRender && command.generation == generation) reportDrawn()
+                remember(command.generation, command.slide)
             }
             is ReaderCommand.RenderFailed -> if (awaitingFirstRender) reportDrawn()
             is ReaderCommand.Back -> setBackToPage(command.open)
+        }
+    }
+
+    // Reading positions (docs/SPEC.md, section 9)
+
+    private val savePlaces = Runnable {
+        try {
+            worker.execute { Places.save(this) }
+        } catch (stopped: RejectedExecutionException) {
+            // Closed meanwhile; onPause has saved.
+        }
+    }
+
+    private fun remember(generation: Int, slide: Int) {
+        val current = shown as? Shown.Presentation ?: return
+        if (current.generation != generation || slide < 0) return
+        // The slide a file opens on counts once, so a presentation that is
+        // only looked at is the newest too and not the next to be dropped.
+        if (current.remembered && slide == current.slide) return
+        current.remembered = true
+        if (slide != current.slide) current.first = null
+        current.slide = slide
+        val keys = current.places ?: return
+        if (!Places.set(this, keys, slide)) return
+        // Soon, for an app that is ended without a pause; at most once per
+        // SAVE_MS while a reader pages on.
+        main.removeCallbacks(savePlaces)
+        main.postDelayed(savePlaces, SAVE_MS)
+    }
+
+    private fun clearPlaces() {
+        main.removeCallbacks(savePlaces)
+        if (Places.clear(this)) {
+            send(HostMessages.placesCleared())
+        } else {
+            send(HostMessages.status(PLACES_NOT_CLEARED, "error"))
         }
     }
 
@@ -521,7 +584,7 @@ class MainActivity : Activity() {
             }
             is Shown.Presentation -> {
                 phase("presentation sent")
-                send(HostMessages.document(current.tab, current.generation, current.name, current.index))
+                send(HostMessages.document(current.tab, current.generation, current.name, current.index, current.slide, current.first))
             }
             is Shown.Fallback -> {
                 send(HostMessages.fallback(current.tab, current.generation, current.name, current.report(strings)))
@@ -761,6 +824,12 @@ class MainActivity : Activity() {
 
         /** The desktop host's words when a link is refused (src/windows/App.cpp, HandleLink). */
         const val LINKS_REFUSED = "LeanSlides opens web and email links only."
+
+        /** The desktop host's words (src/windows/App.cpp, ClearPlaces). */
+        const val PLACES_NOT_CLEARED = "LeanSlides could not delete its reading positions file."
+
+        /** How long after a slide change its place is written while the app stays on screen. */
+        const val SAVE_MS = 400L
 
         /** The desktop host's headers on every answer. */
         val HEADERS = mapOf("X-Content-Type-Options" to "nosniff", "Cache-Control" to "no-store")

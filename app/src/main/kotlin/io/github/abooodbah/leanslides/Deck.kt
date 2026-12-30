@@ -32,6 +32,13 @@ class Deck private constructor(private var handle: Long) : Closeable {
         if (json != null) Slide(json, null) else Slide(null, error[0]?.toString(Charsets.UTF_8) ?: "read-failed")
     }
 
+    internal fun placeKeys(name: String): Places.Keys? = withHandle { handle ->
+        NativeCore.placeKeys(handle, name.toByteArray(Charsets.UTF_8))?.let(Places::Keys)
+    }
+
+    /** The slide to open on with its model, as the page takes it in the document message. */
+    fun firstSlide(place: Int): String? = withHandle { NativeCore.firstSlide(it, place)?.toString(Charsets.UTF_8) }
+
     fun details(): ByteArray? = withHandle { NativeCore.details(it) }
 
     fun media(id: String): Picture? = media(id.toByteArray(Charsets.UTF_8))
