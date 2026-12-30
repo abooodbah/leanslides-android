@@ -131,7 +131,13 @@ gh workflow run release.yml -f tag=v0.2.0
 gh workflow run play-bundle.yml -f tag=v0.2.0
 ```
 
-## Unreleased: reopening, Russian and the start
+## 0.3.0: reopening, Russian and the start
+
+The copied files are now recorded at desktop `v0.4.0` (f881f2e), where
+they are byte for byte those of 130f73f. Version code 3.
+
+The tag commit is the merge of the version pull request. Commands as for
+0.2.0 below, with `v0.3.0`.
 
 - A presentation reopens on its last slide (`docs/SPEC.md`, section 9), and
   the interface is in Russian too. The core and the reader page come from a

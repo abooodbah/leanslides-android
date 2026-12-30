@@ -29,8 +29,8 @@ android {
         applicationId = "io.github.abooodbah.leanslides"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Phones (arm64-v8a, armeabi-v7a) and the x86_64 emulator CI uses.

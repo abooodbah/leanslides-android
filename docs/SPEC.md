@@ -1,7 +1,7 @@
 # LeanSlides for Android: what it does on a phone
 
 LeanSlides for Android is a read-only viewer for PowerPoint files. It is the
-Android version of desktop LeanSlides 0.3.1 and works like the other Android
+Android version of desktop LeanSlides 0.4.0 and works like the other Android
 Lean apps (LeanMark, LeanDoc, LeanRows). These are the decisions made before
 the code. A change to one of them changes this file first.
 

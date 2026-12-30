@@ -6,6 +6,13 @@ in `docs/releases/`.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
+A presentation now reopens on the slide you left it on, and the interface is
+also in Russian. The core and the reader page are those of desktop
+LeanSlides 0.4.0. It is still a pre-release: it has not been tried on a real
+phone yet, and it is not public on Google Play.
+
 ### Added
 
 - A presentation reopens on the slide it was left on, also after the app was
@@ -24,8 +31,15 @@ in `docs/releases/`.
   screen showed first, then the slide far too large, and only then the slide
   fitted to the screen. A file that takes long to arrive still shows the
   page with its Open button meanwhile.
-- The core and the reader page come from desktop LeanSlides after 0.3.1. The
-  slides are drawn as before.
+- The slides are drawn as before.
+
+### Measured
+
+On the CI emulator (API 34, x86_64, no GPU), a small file, 18 cold starts
+each (run 52753739723). Time until the slide is on the screen at its right
+size, median with the range: 4880 ms (2360 to 5190) before these changes,
+2580 ms (2200 to 4570) after them. These are emulator numbers, not phone
+numbers.
 
 ## [0.2.0] - 2026-12-20
 
