@@ -188,6 +188,7 @@ done
 # The same start, seen from outside: when the band of the screen where the
 # slide is first looks as it does once all is still.
 adb push "$(dirname "$0")/on-screen.sh" /data/local/tmp/on-screen.sh >/dev/null
+adb shell "rm -rf /data/local/tmp/bands && mkdir /data/local/tmp/bands"
 declare -A SEEN=()
 for round in $(seq 1 "$ROUNDS"); do
   mapfile -t ordered < <(order "$round")
@@ -197,7 +198,7 @@ for round in $(seq 1 "$ROUNDS"); do
     fully_drawn "$label" 30 >/dev/null
     for _ in $(seq 1 "$STARTS_PER_ROUND"); do
       adb logcat -c
-      captures=$(adb shell sh /data/local/tmp/on-screen.sh "$pkg" "content://$pkg.fixtures/${SMALL[$label]}" "${TYPE[$label]}" 7 | tr -d '\r')
+      captures=$(adb shell sh /data/local/tmp/on-screen.sh "$pkg" "content://$pkg.fixtures/${SMALL[$label]}" "${TYPE[$label]}" 7 $( (( round > 1 )) || echo /data/local/tmp/bands) | tr -d '\r')
       seen=$(awk '{ at[NR] = $1; band[NR] = $2 } END { n = NR; while (n > 1 && band[n - 1] == band[NR]) n--; print (n > 1 ? at[n] : "NA") }' <<<"$captures")
       drawn=$(fully_drawn "$label" 5)
       log "screen round $round $label: slide on the screen $seen ms, said drawn $drawn ms, $(wc -l <<<"$captures") captures, changes: $(awk '$2 != last { printf "%s %s; ", $1, $2; last = $2 }' <<<"$captures")"
@@ -206,6 +207,10 @@ for round in $(seq 1 "$ROUNDS"); do
     adb shell am force-stop "$pkg"
   done
 done
+
+# The pictures the checksums stand for, small, for a person to look at.
+rm -rf "$DIR/bands" && adb pull /data/local/tmp/bands "$DIR/bands" >/dev/null
+python3 -I "$(dirname "$0")/band-pictures.py" "$DIR"/bands/* >&2
 
 # The large file: time to the first slide or page, then memory once it is shown.
 declare -A LARGE_DRAWN=() APP=() RENDERER=() TOTAL=()
