@@ -63,7 +63,9 @@ the large file and memory are the median of 4. The download sizes are the
 split APKs `bundletool` makes from the bundle for one device (API 34, 420
 dpi, English), added up. Jank is not shown: without a GPU both apps drop
 most frames on this emulator, so the number says nothing about a phone.
-Start time on a real phone has not been measured.
+Start time on a real phone has not been measured. Both apps report their
+start through Android, which calls a page drawn somewhat before the picture
+is on the screen.
 
 ## Building
 

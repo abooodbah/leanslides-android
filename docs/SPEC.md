@@ -60,7 +60,9 @@ The app answers the same addresses as the desktop's Windows host
   `fallback`, `presenting` and `placesCleared`. The page asks for its
   message port (`/android-connect`) while it is still loading, and is told in
   its address when a file is on its way (`opening=1`), so that the slide is
-  the first thing it draws.
+  the first thing it draws. When the file takes long, the page with its Open
+  button is shown: 700 ms after the page started, or 400 ms after it said
+  `ready`, whichever is later.
 - Links go to another app only after the core's `NormalizeExternalLink`
   accepts them (http, https with a host, mailto), after the page's own
   confirmation dialog, through Android's chooser.

@@ -20,9 +20,10 @@ in `docs/releases/`.
 
 ### Changed
 
-- The first slide of a file is the first picture the page draws. The empty
-  screen is no longer drawn before it. A file that takes longer than 700 ms
-  to arrive still shows the page with its Open button meanwhile.
+- A file opens straight on its slide, at the right size. Before, the start
+  screen showed first, then the slide far too large, and only then the slide
+  fitted to the screen. A file that takes long to arrive still shows the
+  page with its Open button meanwhile.
 - The core and the reader page come from desktop LeanSlides after 0.3.1. The
   slides are drawn as before.
 
