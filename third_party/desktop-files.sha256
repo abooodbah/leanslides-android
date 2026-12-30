@@ -1,4 +1,4 @@
-# Copied unchanged from github.com/abooodbah/leanslides at 6ff68d1 (6ff68d1)
+# Copied unchanged from github.com/abooodbah/leanslides at 7912411 (7912411)
 # by scripts/update-core.sh. Check with: sha256sum -c <(grep -v '^#' third_party/desktop-files.sha256)
 3b646991d30055a93a4ecc499713d4347953a74a947ecab435ab72070cbdab0e  app/src/main/assets/reader/fonts/ibm-plex-sans-latin-400-normal.woff2
 0717336fb31fcdcde4b8deb3675bb4a0f7f6d484864afcd6751ac29975962203  app/src/main/assets/reader/fonts/ibm-plex-sans-latin-500-normal.woff2
@@ -8,9 +8,9 @@ ddf67a938e6cd370a4af3b2f768d3356e0290ccf31d12ce7817cc267bb828965  app/src/main/a
 d75b2eeba1c2af76a46a44ee5796ab1f2462b04c87537160e86b76813fce0d37  app/src/main/assets/reader/i18n.js
 59b93bb8c1c66a364a50834021258ad05970f230b3c01943b2b88a5e2484be8a  app/src/main/assets/reader/icon.png
 4cb4a6c5912375a76ac0fd1aa3b1bcc49bbc90374819b741e5d866c59e50bb03  app/src/main/assets/reader/presets.json
-3e5cfe388083fd11040a574de596701ae64b8d07263df54ebea5cd57d96dcc8b  app/src/main/assets/reader/reader.css
-e1d942d44387a9821c4aba150d6ee8608226f7cac2ae2ea60537e714f5ea1b72  app/src/main/assets/reader/reader.html
-36ae65e180580eee20660becf30e25456acc5ba2c18c5f1ee3473b58926e71d4  app/src/main/assets/reader/reader.js
+b0e68ef5bcd79f7f53f8883fb5aff900a1d549069be2a1ee7569972909792f02  app/src/main/assets/reader/reader.css
+c71f951a40c0ee655533b1919bd049e24a56b6668ba40065122a648e81fa13bf  app/src/main/assets/reader/reader.html
+7c5a9415f588f17227d20150984b49fe001d55da6fd99edf6fc8aed3306b6594  app/src/main/assets/reader/reader.js
 ac31aacbd1fb8b55c1d7c15b82588e45a22b2f4ba43e8079cfdcad74a1d394d0  app/src/main/assets/reader/render.js
 4efbcbab3004397a08d6862d317672b49ebc08c1172bb78e31443f855a2d0715  app/src/main/cpp/core/Cfb.cpp
 2a9b22f3ad3fd9a78ec84c83440662b24c7156d8fc0aacabaff02372f8db9381  app/src/main/cpp/core/Cfb.h
@@ -62,5 +62,5 @@ b4215915b3ccc55ecc0e0f6b2d85ecf457e97c19b8a8fd09fd2fa8b317dada87  native-tests/d
 e0a17345179383536694954887d89faf050a262b2c7913bbd68b4bd61f5cf5aa  native-tests/desktop/windows/EditorChoice.h
 cb2a8ef036ed8651801ed2d9d377c9c97da4af480b77e520df82f45cae4dccfb  native-tests/desktop/windows/HostJson.h
 30b583d12198358c129ed3b268a8bdb64fae093c5bdb8a3d226d438e0f0a5c5e  native-tests/desktop/windows/TestHooks.h
-ab144c1b2a529d874d7f2124ae9f2c1751a795c75f5394e6adf960692faca911  native-tests/desktop/windows/WebViewStart.h
+ea6be10c35f0c2326d49d6f6c206c677ebb80e5a5013db1c5501939d72b6bc66  native-tests/desktop/windows/WebViewStart.h
 a1511eea18c06694ff91884c11ccd73f439d2276f139f1bf2760a5435ecba77b  third_party/desktop/THIRD_PARTY_NOTICES.md
