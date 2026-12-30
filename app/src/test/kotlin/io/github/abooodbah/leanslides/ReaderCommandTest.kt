@@ -29,7 +29,7 @@ class ReaderCommandTest {
     @Test
     fun theDesktopsSettingNames() {
         assertEquals(setOf("system", "light", "dark", "dim", "dusk"), ReaderCommand.THEMES)
-        assertEquals(setOf("auto", "en", "zh-CN", "ja"), ReaderCommand.LANGUAGES)
+        assertEquals(setOf("auto", "en", "zh-CN", "ja", "ru"), ReaderCommand.LANGUAGES)
     }
 
     @Test

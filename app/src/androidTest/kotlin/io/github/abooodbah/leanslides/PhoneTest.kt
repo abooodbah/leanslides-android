@@ -249,6 +249,22 @@ class PhoneTest {
     }
 
     @Test
+    fun russianIsNamedInItsOwnWordsAndSystemAgreesWithLanguage() {
+        Reader.open(Reader.GARDEN).use { scenario ->
+            Reader.waitForDeck(scenario)
+            assertEquals("Русский", Reader.text(scenario, "input[name=settings-language][value=ru] + span"))
+            Page.setLanguage(scenario, "ru")
+            Reader.waitFor(scenario, "document.getElementById('slideCounter').textContent === 'Слайд 1 из 5'")
+            // "Язык" is masculine and "тема" is feminine.
+            assertEquals("Системный", Reader.text(scenario, "input[name=settings-language][value=auto] + span"))
+            assertEquals("Системная", Reader.text(scenario, "input[name=settings-theme][value=system] ~ [data-i18n]"))
+            scenario.recreate()
+            Reader.waitForDeck(scenario)
+            Reader.waitFor(scenario, "document.getElementById('slideCounter').textContent === 'Слайд 1 из 5'")
+        }
+    }
+
+    @Test
     fun theSettingsShowTheVersion() {
         Reader.open(Reader.GARDEN).use { scenario ->
             Reader.waitForDeck(scenario)
@@ -265,10 +281,11 @@ class PhoneTest {
     /**
      * At 320 dp, the narrowest phone width Android supports, no text in the
      * reader's own interface is cut off or pushed past the edge, in Chinese
-     * and Japanese, whose words do not wrap at spaces.
+     * and Japanese, whose words do not wrap at spaces, and in Russian, whose
+     * words are long.
      */
     @Test
-    fun nothingIsCutOffAt320DpInChineseAndJapanese() {
+    fun nothingIsCutOffAt320DpInChineseJapaneseAndRussian() {
         Reader.open(Reader.GARDEN).use { scenario ->
             Reader.waitForDeck(scenario)
             scenario.onActivity { activity ->
@@ -276,7 +293,7 @@ class PhoneTest {
                 activity.webViewForTest!!.layoutParams = FrameLayout.LayoutParams(width, FrameLayout.LayoutParams.MATCH_PARENT)
             }
             Reader.waitFor(scenario, "document.documentElement.clientWidth === 320")
-            for (language in listOf("zh-CN", "ja")) {
+            for (language in listOf("zh-CN", "ja", "ru")) {
                 Reader.js(scenario, "document.getElementById('settingsButton').click()")
                 Reader.js(scenario, "document.querySelector('input[name=settings-language][value=$language]').click()")
                 Reader.waitFor(scenario, "document.documentElement.lang === '$language'")

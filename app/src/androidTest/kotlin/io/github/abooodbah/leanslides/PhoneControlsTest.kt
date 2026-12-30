@@ -110,6 +110,8 @@ class PhoneControlsTest {
                     "settingsButton" to "设置", "openButton" to "打开"),
                 "ja" to mapOf("notesButton" to "ノート", "presentButton" to "スライドショー", "androidCopyButton" to "スライドのテキストをコピー",
                     "settingsButton" to "設定", "openButton" to "開く"),
+                "ru" to mapOf("notesButton" to "Заметки", "presentButton" to "Показ", "androidCopyButton" to "Скопировать текст слайда",
+                    "settingsButton" to "Настройки", "openButton" to "Открыть"),
             )
             for ((language, names) in expected) {
                 Page.setLanguage(scenario, language)

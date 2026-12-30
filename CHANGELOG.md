@@ -15,6 +15,8 @@ in `docs/releases/`.
   each of the last 1,000 presentations, on the phone only: no file names and
   nothing from the slides. "Forget all reading positions" in the settings
   deletes them. The rules are in `docs/SPEC.md`, section 9.
+- The interface in Russian: it follows the phone, or you pick it in the
+  settings. The words are the desktop's.
 
 ### Changed
 

@@ -749,7 +749,7 @@ class MainActivity : Activity() {
 
     // Language
 
-    /** The language Android picks for the app: "en", "zh-CN" or "ja". */
+    /** The language Android picks for the app: "en", "zh-CN", "ja" or "ru". */
     private fun systemLanguage(): String = resources.getString(R.string.interface_language)
 
     /** Resources for the app's own strings in the chosen language, or the phone's. */

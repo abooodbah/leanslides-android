@@ -19,8 +19,8 @@ with the same reader page and the same C++ core. It is not released yet; see
 - Speaker notes, Find in every slide and its notes, copy a slide's text.
 - A presentation reopens on the slide you left it on.
 - Open in another app, through Android's chooser.
-- Five themes and the interface in English, Simplified Chinese and Japanese,
-  set from a settings sheet that also shows the version.
+- Five themes and the interface in English, Simplified Chinese, Japanese
+  and Russian, set from a settings sheet that also shows the version.
 
 The phone decisions are in `docs/SPEC.md`.
 

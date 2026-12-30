@@ -26,7 +26,7 @@ sealed interface ReaderCommand {
 
     companion object {
         val THEMES = setOf("system", "light", "dark", "dim", "dusk")
-        val LANGUAGES = setOf("auto", "en", "zh-CN", "ja")
+        val LANGUAGES = setOf("auto", "en", "zh-CN", "ja", "ru")
 
         fun parse(message: String): ReaderCommand? {
             if (message.length > 64 * 1024) return null

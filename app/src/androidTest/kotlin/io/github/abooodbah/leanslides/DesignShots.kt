@@ -14,8 +14,8 @@ import org.junit.runner.RunWith
 
 /**
  * Takes the screenshots for a design review: the main screen, the thumbnail
- * sheet, the settings, the empty screen, an error screen, and Chinese and
- * Japanese at 320 dp. It runs only when scripts/design-shots.sh gives it the
+ * sheet, the settings, the empty screen, an error screen, and Chinese,
+ * Japanese and Russian at 320 dp. It runs only when scripts/design-shots.sh gives it the
  * argument designShots (the name to put before each file), and it works on
  * any build of the app: a state a build does not have is left out.
  */
@@ -50,11 +50,11 @@ class DesignShots {
 
     private val narrow get() = InstrumentationRegistry.getArguments().getString("narrow") == "yes"
 
-    /** Chinese and Japanese on a screen that is 320 dp wide (scripts/design-shots.sh sets the density). */
+    /** Chinese, Japanese and Russian on a screen that is 320 dp wide (scripts/design-shots.sh sets the density). */
     @Test
     fun theNarrowScreens() {
         assumeTrue("only on the 320 dp run", narrow)
-        for (language in listOf("zh-CN", "ja")) {
+        for (language in listOf("zh-CN", "ja", "ru")) {
             Reader.open(Reader.GARDEN).use { scenario ->
                 Reader.waitForDeck(scenario)
                 Page.setLanguage(scenario, language)

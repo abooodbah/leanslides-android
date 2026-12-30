@@ -47,7 +47,7 @@ object ReaderAssets {
     data class Asset(val assetPath: String, val contentType: String)
 
     /**
-     * The page in [language] ("en", "zh-CN" or "ja"), which android-host.js
+     * The page in [language] ("en", "zh-CN", "ja" or "ru"), which android-host.js
      * reads. [opening] says that a file is on its way, so that the page does
      * not draw its empty screen first.
      */

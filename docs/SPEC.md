@@ -93,7 +93,7 @@ The app answers the same addresses as the desktop's Windows host
   desktop's own button or keyboard shortcut, so the reader code stays the
   desktop's. The bottom bar is one row: previous, the slide position, next.
 - **Settings** is a bottom sheet: the five themes (System, Light, Dark, Dim, Dusk), the
-  Language choice (System, English, 简体中文, 日本語), "Forget all reading
+  Language choice (System, English, 简体中文, 日本語, Русский), "Forget all reading
   positions" and the app's version.
   The desktop's keyboard shortcut list is hidden on a phone.
 - **Empty and error screens** are the reader page's own state pane under the
@@ -112,8 +112,11 @@ gets an empty list).
 ## 5. Languages and themes
 
 - English, Simplified Chinese (`values-zh-rCN`; `zh-SG` and `zh-Hans` fall
-  back to it) and Japanese (`values-ja`). Every Chinese and Japanese string
-  is taken from desktop LeanSlides (`assets/i18n.js`). Strings only the
+  back to it), Japanese (`values-ja`) and Russian (`values-ru`). The words are
+  desktop LeanSlides's (`assets/i18n.js`), except that the note on reading
+  positions says "phone" where the desktop's says "computer", and that the
+  Russian for the language "System" agrees with "language", not with "theme"
+  (`android-host.js`). Strings only the
   Android app has stay in English and are listed in each pull request.
 - "System" follows the language Android picks for the app, not the page's
   first browser language, so the app's own strings and the page agree (a

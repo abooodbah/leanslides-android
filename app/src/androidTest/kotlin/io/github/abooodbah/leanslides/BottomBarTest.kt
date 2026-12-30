@@ -114,6 +114,7 @@ class BottomBarTest {
         for ((language, previous, next) in listOf(
             Triple("zh-CN", "上一张幻灯片", "下一张幻灯片"),
             Triple("ja", "前のスライド", "次のスライド"),
+            Triple("ru", "Предыдущий слайд", "Следующий слайд"),
         )) {
             Reader.open(Reader.GARDEN).use { scenario ->
                 Reader.waitForDeck(scenario)
@@ -148,8 +149,8 @@ class BottomBarTest {
     }
 
     @Test
-    fun theRowFitsAt320DpInChineseAndJapanese() {
-        for (language in listOf("zh-CN", "ja")) {
+    fun theRowFitsAt320DpInChineseJapaneseAndRussian() {
+        for (language in listOf("zh-CN", "ja", "ru")) {
             Reader.open(Reader.GARDEN).use { scenario ->
                 Reader.waitForDeck(scenario)
                 Page.setLanguage(scenario, language)

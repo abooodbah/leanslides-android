@@ -7,7 +7,7 @@
 //   both ways through that port. Posts made before it arrives wait for it.
 // - The interface language. "System" in the reader follows
 //   navigator.languages[0]; the app puts the language Android chose for it
-//   from the phone's languages (?lang=en, zh-CN or ja) there, so the page
+//   from the phone's languages (?lang=en, zh-CN, ja or ru) there, so the page
 //   and the app agree. A language chosen in the settings comes in the host
 //   message, as on the desktop.
 // - Words the desktop does not have: "Open in another app" and the version
@@ -20,7 +20,7 @@
 (function () {
   "use strict";
 
-  var LANGUAGES = ["en", "zh-CN", "ja"];
+  var LANGUAGES = ["en", "zh-CN", "ja", "ru"];
   var parameters = new URLSearchParams(window.location.search);
   var wanted = parameters.get("lang");
   if (LANGUAGES.indexOf(wanted) >= 0) {
@@ -42,7 +42,8 @@
 
   // "language.auto" says "Same as Windows" on the desktop. On a phone the
   // choice follows the phone, which the desktop's own word for the system
-  // theme says in each language ("System", "跟随系统", "システム").
+  // theme says in each language ("System", "跟随系统", "システム"). In Russian
+  // that word agrees with "theme", so the language has a word of its own.
   function addStrings(api) {
     if (!api || !api.tables || !api.tables.en) return;
     Object.keys(api.tables).forEach(function (language) {
@@ -51,7 +52,7 @@
         if (language === "en") table[key] = ANDROID_STRINGS[key];
         else delete table[key];
       });
-      if (table["theme.system"]) table["language.auto"] = table["theme.system"];
+      if (table["theme.system"]) table["language.auto"] = language === "ru" ? "Системный" : table["theme.system"];
       var words = PHONE_WORDS[language];
       if (words && table["places.note"]) table["places.note"] = table["places.note"].replace(words[0], words[1]);
     });

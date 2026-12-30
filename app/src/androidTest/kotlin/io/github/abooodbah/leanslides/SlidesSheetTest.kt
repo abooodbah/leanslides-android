@@ -109,7 +109,7 @@ class SlidesSheetTest {
             assertEquals("dialog", attr("aria-haspopup"))
             assertEquals("false", attr("aria-expanded"))
             assertEquals("slidesSheet", attr("aria-controls"))
-            for ((language, word) in listOf("zh-CN" to "幻灯片", "ja" to "スライド")) {
+            for ((language, word) in listOf("zh-CN" to "幻灯片", "ru" to "Слайды", "ja" to "スライド")) {
                 Page.setLanguage(scenario, language)
                 Reader.waitFor(scenario, "document.getElementById('slidesButton').getAttribute('aria-label') === '$word'")
             }
@@ -337,8 +337,8 @@ class SlidesSheetTest {
     }
 
     @Test
-    fun nothingIsCutOffAt320DpWithTheSheetOrTextInFindInChineseAndJapanese() {
-        for (language in listOf("zh-CN", "ja")) {
+    fun nothingIsCutOffAt320DpWithTheSheetOrTextInFindInChineseJapaneseAndRussian() {
+        for (language in listOf("zh-CN", "ja", "ru")) {
             Reader.open(Reader.GARDEN).use { scenario ->
                 Reader.waitForDeck(scenario)
                 Page.setLanguage(scenario, language)

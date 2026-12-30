@@ -14,7 +14,7 @@ What it does:
 - Copy the text of a slide
 - Charts, SmartArt, video and similar objects show the picture the file stores for them, or a labelled box where there is none
 - Five themes: System, Light, Dark, Dim and Dusk
-- The interface in English, Simplified Chinese or Japanese: it follows the phone, or you pick one
+- The interface in English, Simplified Chinese, Japanese or Russian: it follows the phone, or you pick one
 - A settings sheet for the theme and the language, which also shows the version
 - Keeps the current slide when you rotate the phone, and reopens a presentation on the slide you left it on
 - Hands the file to another app when you want to edit it

@@ -83,7 +83,7 @@ skeleton's library; the tag goes on #8's merge commit.
 - Translations of the strings that exist only on Android (listed in #4).
 - The phone checks a person has to do: start time on a real phone,
   gestures, TalkBack, a tablet, opening from Files, Gmail and Drive, and a
-  native reader for the Chinese and Japanese.
+  native reader for the Chinese, Japanese and Russian.
 - Play Console setup and the closed test (`store/closed-test.md`); these
   need the maintainer's account.
 
