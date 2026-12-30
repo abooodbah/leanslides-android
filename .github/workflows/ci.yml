@@ -5,6 +5,25 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Which jobs to run."
+        type: choice
+        options: [all, tests, measure, trace, shots]
+        default: all
+      before:
+        description: "Commit the measurements compare with. Empty: version 0.2.0."
+        default: ""
+      labels:
+        description: "Apps to measure (scripts/measure.sh)."
+        default: "before same slides"
+      rounds:
+        description: "Rounds of the measurements."
+        default: "6"
+      quick:
+        description: "Measure only the starts with a file and the memory."
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -12,12 +31,13 @@ permissions:
 # Each commit gets its own run, so a commit that only adds failing tests keeps
 # its red result next to the fix that follows it.
 concurrency:
-  group: ci-${{ github.sha }}
+  group: ci-${{ github.sha }}-${{ inputs.only || 'all' }}
   cancel-in-progress: false
 
 jobs:
   build:
     name: Lint, unit tests, release build
+    if: github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'tests'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -76,6 +96,7 @@ jobs:
 
   native:
     name: Core on the host (desktop tests, goldens, damaged files)
+    if: github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'tests'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -96,6 +117,7 @@ jobs:
 
   store-graphics:
     name: Google Play graphics and text
+    if: github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'tests'
     # The icon, feature graphic and screenshots in store/ against Play's
     # rules; the store text is checked by StoreTextTest in the build job.
     runs-on: ubuntu-24.04
@@ -112,6 +134,7 @@ jobs:
 
   emulator:
     name: Emulator tests (API ${{ matrix.api }})
+    if: github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'tests'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -189,12 +212,18 @@ jobs:
 
   measure:
     name: Measurements on the emulator (API 34)
-    # Release builds of this branch, of this app before the design round
-    # (scripts/build-before.sh) and of the comparison app named in
-    # scripts/build-comparison.sh, on one emulator, taking turns.
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    # Release builds of this branch, of this app at version 0.2.0 or at the
+    # commit the run was given (scripts/build-before.sh) and, when asked for,
+    # of the comparison app in scripts/build-comparison.sh, on one emulator,
+    # taking turns.
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'measure' || inputs.only == 'trace'))
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
+    env:
+      LABELS: ${{ inputs.labels || 'before same slides' }}
+      ROUNDS: ${{ inputs.rounds || '6' }}
+      QUICK: ${{ inputs.quick && '1' || '' }}
+      BEFORE: ${{ inputs.before }}
     steps:
       - name: Check out source
         uses: actions/checkout@v7
@@ -230,8 +259,11 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk measure/slides.apk
           cp app/build/outputs/bundle/release/app-release.aab measure/slides.aab
           cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk measure/slides-fixtures.apk
-          scripts/build-before.sh measure | tee measure/refs.txt
-          scripts/build-comparison.sh measure | tee -a measure/refs.txt
+          scripts/build-before.sh measure ${BEFORE:+"$BEFORE"} | tee measure/refs.txt
+          for kind in apk aab; do cp "measure/before.$kind" "measure/same.$kind"; done
+          cp measure/before-fixtures.apk measure/same-fixtures.apk
+          case " $LABELS " in *" old "*) scripts/build-before.sh measure b9d2309c3906fa2a9240fb0a31d0f7d248d6cb18 old | tee -a measure/refs.txt ;; esac
+          case " $LABELS " in *" comparison "*) scripts/build-comparison.sh measure | tee -a measure/refs.txt ;; esac
           curl -sSfL -o bundletool.jar https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
 
       - name: Measure
@@ -244,7 +276,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
-          script: scripts/measure.sh measure > measure/measurements.md
+          script: ${{ inputs.only == 'trace' && 'for label in $LABELS; do scripts/trace-start.sh measure $label 14 | tee measure/trace-$label.md; done' || 'scripts/measure.sh measure > measure/measurements.md' }}
 
       - name: Summary
         if: always()
