@@ -30,10 +30,7 @@ class PlacesTest {
     @After
     fun leaveNoPlaces() = forget()
 
-    private fun forget() {
-        file.deleteRecursively()
-        Places.dropMemory()
-    }
+    private fun forget() = Reader.forgetPlaces()
 
     private fun next(scenario: ActivityScenario<MainActivity>, counter: String) {
         Reader.js(scenario, "document.getElementById('androidNext').click()")
@@ -45,7 +42,7 @@ class PlacesTest {
     }
 
     private fun leaveOnSlideThree(name: String = Reader.GARDEN) {
-        Reader.open(name).use { scenario ->
+        Reader.reopen(name).use { scenario ->
             Reader.waitForDeck(scenario)
             assertEquals("Slide 1 of 5", Reader.text(scenario, "#slideCounter"))
             next(scenario, "Slide 2 of 5")
@@ -55,7 +52,7 @@ class PlacesTest {
     }
 
     private fun opensOn(expected: String, name: String = Reader.GARDEN) {
-        Reader.open(name).use { scenario ->
+        Reader.reopen(name).use { scenario ->
             Reader.waitForDeck(scenario)
             assertEquals(expected, Reader.text(scenario, "#slideCounter"))
         }
@@ -65,7 +62,7 @@ class PlacesTest {
     @Test
     fun aPresentationReopensOnTheSlideItWasLeftOn() {
         leaveOnSlideThree()
-        Reader.open(Reader.GARDEN).use { scenario ->
+        Reader.reopen(Reader.GARDEN).use { scenario ->
             Reader.waitForDeck(scenario)
             assertEquals("Slide 3 of 5", Reader.text(scenario, "#slideCounter"))
             assertEquals("2", Reader.js(scenario, "document.querySelector('#stage [data-rendered-slide]').dataset.renderedSlide"))
@@ -92,7 +89,7 @@ class PlacesTest {
 
     @Test
     fun aPlaceIsWrittenWhileTheAppIsStillOnScreen() {
-        Reader.open(Reader.GARDEN).use { scenario ->
+        Reader.reopen(Reader.GARDEN).use { scenario ->
             Reader.waitForDeck(scenario)
             next(scenario, "Slide 2 of 5")
             val deadline = SystemClock.uptimeMillis() + 5_000
@@ -134,7 +131,7 @@ class PlacesTest {
         // A folder in the file's place: it can be neither read nor written.
         File(file, "full").mkdirs()
         Places.dropMemory()
-        Reader.open(Reader.GARDEN).use { scenario ->
+        Reader.reopen(Reader.GARDEN).use { scenario ->
             Reader.waitForDeck(scenario)
             next(scenario, "Slide 2 of 5")
         }
@@ -143,7 +140,7 @@ class PlacesTest {
     @Test
     fun theSettingsForgetAllPlaces() {
         leaveOnSlideThree()
-        Reader.open(Reader.GARDEN).use { scenario ->
+        Reader.reopen(Reader.GARDEN).use { scenario ->
             Reader.waitForDeck(scenario)
             Reader.js(scenario, "document.getElementById('settingsButton').click()")
             Reader.waitFor(scenario, "!document.getElementById('settingsPanel').hidden")
@@ -160,7 +157,7 @@ class PlacesTest {
     @Test
     fun theSettingsSpeakOfAPhoneNotAComputer() {
         val expected = mapOf("en" to "on this phone only", "zh-CN" to "只保存在这部手机上", "ja" to "このスマートフォンだけ")
-        Reader.open(Reader.SMOKE).use { scenario ->
+        Reader.reopen(Reader.SMOKE).use { scenario ->
             Reader.waitForDeck(scenario)
             for ((language, words) in expected) {
                 if (language != "en") Page.setLanguage(scenario, language)
