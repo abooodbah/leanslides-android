@@ -34,6 +34,17 @@ class HostMessagesTest {
     }
 
     @Test
+    fun aDocumentSaysWhichSlideItOpensOnAndBringsThatSlide() {
+        val first = "{\"slide\":4,\"model\":{\"w\":720.50}}"
+        val message = HostMessages.document(1, 1, "a.pptx", "{}", place = 4, first = first)
+        val json = JSONObject(message)
+        assertEquals(4, json.getInt("place"))
+        assertTrue("the slide is passed through byte for byte", message.contains(",\"first\":$first,"))
+        val plain = JSONObject(HostMessages.document(1, 1, "a.pptx", "{}"))
+        assertFalse("nothing is said about the first slide of a new file", plain.has("place") || plain.has("first"))
+    }
+
+    @Test
     fun aFallbackCarriesTheReport() {
         val report = HostMessages.failureReport(HostMessages.CODE_TOO_LARGE, "Too big </script>", 70_000_000)
         val json = JSONObject(HostMessages.fallback(2, 2, "big.pptx", report))

@@ -36,7 +36,7 @@ object HostMessages {
 
     fun deckUrl(tab: Int, generation: Int): String = "${ReaderAssets.DECK_PREFIX}$tab/$generation/"
 
-    fun document(tab: Int, generation: Int, fileName: String, index: String): String =
+    fun document(tab: Int, generation: Int, fileName: String, index: String, place: Int = 0, first: String? = null): String =
         "{\"type\":\"document\",\"tab\":$tab,\"generation\":$generation,\"fileName\":${q(fileName)}," +
             "\"displayPath\":\"\",\"deckUrl\":${q(deckUrl(tab, generation))},\"index\":$index}"
 
