@@ -5,7 +5,7 @@ A small, read-only viewer for PowerPoint files on Android: `.pptx`, `.ppsx`,
 never run. It works offline and has no network permission.
 
 It is the Android version of desktop
-[LeanSlides](https://github.com/abooodbah/leanslides) 0.2.0 and draws slides
+[LeanSlides](https://github.com/abooodbah/leanslides) 0.3.1 and draws slides
 with the same reader page and the same C++ core. It is not released yet; see
 `PROGRESS.md` for where the work stands.
 
@@ -17,9 +17,10 @@ with the same reader page and the same C++ core. It is not released yet; see
   come into view.
 - Present: full screen in landscape; tap or swipe to move on, back to stop.
 - Speaker notes, Find in every slide and its notes, copy a slide's text.
+- A presentation reopens on the slide you left it on.
 - Open in another app, through Android's chooser.
-- Five themes and the interface in English, Simplified Chinese and Japanese,
-  set from a settings sheet that also shows the version.
+- Five themes and the interface in English, Simplified Chinese, Japanese
+  and Russian, set from a settings sheet that also shows the version.
 
 The phone decisions are in `docs/SPEC.md`.
 
@@ -29,6 +30,14 @@ The app requests no permissions, including no network permission. Files are
 read with the access the opening app grants and are never changed. Macros,
 OLE objects and ActiveX controls never run, and the page refuses every
 request outside the app, so nothing a presentation links to is fetched.
+
+The app keeps the chosen theme and language, and the last slide you saw in
+each presentation, on the phone only. A slide is kept as two hashes, a slide
+number and a time, without the file's name and without anything from the
+slides. The hashes are not a secret: someone who has a copy of a presentation
+and can read the app's own files could check whether it was opened. "Forget
+all reading positions" in the settings deletes them, and so does uninstalling
+the app.
 
 ## Measured numbers
 
@@ -54,7 +63,9 @@ the large file and memory are the median of 4. The download sizes are the
 split APKs `bundletool` makes from the bundle for one device (API 34, 420
 dpi, English), added up. Jank is not shown: without a GPU both apps drop
 most frames on this emulator, so the number says nothing about a phone.
-Start time on a real phone has not been measured.
+Start time on a real phone has not been measured. Both apps report their
+start through Android, which calls a page drawn somewhat before the picture
+is on the screen.
 
 ## Building
 

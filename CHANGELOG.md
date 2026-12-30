@@ -4,6 +4,29 @@ All notable changes to LeanSlides for Android. The project follows semantic
 versioning. Each entry is also the text of that version's GitHub release,
 in `docs/releases/`.
 
+## [Unreleased]
+
+### Added
+
+- A presentation reopens on the slide it was left on, also after the app was
+  closed or Android ended it. It is found again when it comes from another
+  app or under another name, and in most cases after it was edited. Present
+  works as before. The app keeps two hashes, a slide number and a time for
+  each of the last 1,000 presentations, on the phone only: no file names and
+  nothing from the slides. "Forget all reading positions" in the settings
+  deletes them. The rules are in `docs/SPEC.md`, section 9.
+- The interface in Russian: it follows the phone, or you pick it in the
+  settings. The words are the desktop's.
+
+### Changed
+
+- A file opens straight on its slide, at the right size. Before, the start
+  screen showed first, then the slide far too large, and only then the slide
+  fitted to the screen. A file that takes long to arrive still shows the
+  page with its Open button meanwhile.
+- The core and the reader page come from desktop LeanSlides after 0.3.1. The
+  slides are drawn as before.
+
 ## [0.2.0] - 2026-12-20
 
 A new phone layout, to match LeanBook and LeanDoc Android 0.4.0. The

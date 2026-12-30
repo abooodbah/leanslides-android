@@ -45,6 +45,7 @@ import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import kotlin.math.roundToInt
 
 /**
@@ -73,13 +74,25 @@ class MainActivity : Activity() {
     private sealed interface Shown {
         data object Empty : Shown
 
-        class Presentation(val name: String, val generation: Int, val deck: Deck, val index: String) : Shown
+        /** [first] is slide number [slide] with its model, for as long as that is the slide on screen. */
+        class Presentation(
+            val name: String,
+            val tab: Int,
+            val generation: Int,
+            val deck: Deck,
+            val index: String,
+            val places: Places.Keys?,
+            var slide: Int,
+            var first: String?,
+            /** Whether the slide on screen has been remembered, or is not to be until another one is. */
+            var remembered: Boolean,
+        ) : Shown
 
         /**
          * [report] gives the core's report, which the page translates, or the
          * app's own, written in the interface language each time it is sent.
          */
-        class Fallback(val name: String, val generation: Int, val report: (Resources) -> String) : Shown
+        class Fallback(val name: String, val tab: Int, val generation: Int, val report: (Resources) -> String) : Shown
     }
 
     private lateinit var root: FrameLayout
@@ -89,12 +102,12 @@ class MainActivity : Activity() {
 
     private var webView: WebView? = null
     private var port: WebMessagePort? = null
-    private var portPosted = false
     private var readerReady = false
     private var source: Uri? = null
 
     @Volatile private var shown: Shown = Shown.Empty
     private var generation = 0
+    private var tab = 0
     private var loads = 0
     private var loading = false
     private var awaitingFirstRender = true
@@ -138,7 +151,7 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        uriFrom(intent)?.let(::open)
+        uriFrom(intent)?.let { open(it) }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -151,6 +164,13 @@ class MainActivity : Activity() {
         // The page follows the system's light and dark through its own media
         // query; only the bars are set here.
         applyBarColors()
+    }
+
+    /** The last moment Android promises before it may end the app. */
+    override fun onPause() {
+        super.onPause()
+        main.removeCallbacks(savePlaces)
+        Places.save(this)
     }
 
     override fun onDestroy() {
@@ -187,14 +207,20 @@ class MainActivity : Activity() {
         else -> null
     }
 
-    private fun open(uri: Uri) {
+    /** Shows the file at [uri]; [again] when it is the one on screen, read once more. */
+    private fun open(uri: Uri, again: Boolean = false) {
         source = uri
         val load = ++loads
         val next = ++generation
+        if (!again) tab = next
+        val tab = tab
+        // Read again, the file stays where it is on the page.
+        val here = if (again) (shown as? Shown.Presentation)?.slide else null
         loading = true
-        if (!startReader()) return
+        // Reading starts before the page does: making the WebView keeps this
+        // thread busy for longer than reading most files takes.
         worker.execute {
-            val result = load(uri, next)
+            val result = load(uri, tab, next, here)
             main.post {
                 if (load != loads || isDestroyed) {
                     (result as? Shown.Presentation)?.deck?.close()
@@ -209,9 +235,11 @@ class MainActivity : Activity() {
                 if (previous is Shown.Presentation && previous !== result) previous.deck.close()
             }
         }
+        // Without a page there is nothing to show the file in.
+        if (!startReader()) loads++
     }
 
-    private fun load(uri: Uri, generation: Int): Shown {
+    private fun load(uri: Uri, tab: Int, generation: Int, here: Int?): Shown {
         val name = displayName(uri)
         val bytes = try {
             // Only content URIs carry a grant from the sending app. Paths and
@@ -222,27 +250,30 @@ class MainActivity : Activity() {
             input.use { PresentationReader.readLimited(it, PresentationReader.MAX_BYTES, size) }
         } catch (error: PresentationReader.TooLargeException) {
             val size = queryLong(uri, OpenableColumns.SIZE) ?: 0
-            return failed(name, generation, HostMessages.CODE_TOO_LARGE, R.string.too_large, size)
+            return failed(name, tab, generation, HostMessages.CODE_TOO_LARGE, R.string.too_large, size)
         } catch (error: OutOfMemoryError) {
-            return failed(name, generation, HostMessages.CODE_OUT_OF_MEMORY, R.string.out_of_memory, 0)
+            return failed(name, tab, generation, HostMessages.CODE_OUT_OF_MEMORY, R.string.out_of_memory, 0)
         } catch (error: Exception) {
             // FileNotFoundException, SecurityException and other provider failures.
-            return failed(name, generation, HostMessages.CODE_READ_FAILED, R.string.cannot_read, 0)
+            return failed(name, tab, generation, HostMessages.CODE_READ_FAILED, R.string.cannot_read, 0)
         }
         val started = SystemClock.uptimeMillis()
         val opened = try {
             Deck.open(bytes)
         } catch (error: OutOfMemoryError) {
             null
-        } ?: return failed(name, generation, HostMessages.CODE_OUT_OF_MEMORY, R.string.out_of_memory, bytes.size.toLong())
+        } ?: return failed(name, tab, generation, HostMessages.CODE_OUT_OF_MEMORY, R.string.out_of_memory, bytes.size.toLong())
         Log.i(TIMING, "core opened ${bytes.size} bytes in ${SystemClock.uptimeMillis() - started} ms")
         val report = String(opened.report, Charsets.UTF_8)
         val deck = opened.deck
-        return if (deck != null) Shown.Presentation(name, generation, deck, report) else Shown.Fallback(name, generation) { report }
+        if (deck == null) return Shown.Fallback(name, tab, generation) { report }
+        val keys = deck.placeKeys(name)
+        val slide = here ?: keys?.let { Places.get(this, it) } ?: 0
+        return Shown.Presentation(name, tab, generation, deck, report, keys, slide, deck.firstSlide(slide), remembered = here != null)
     }
 
-    private fun failed(name: String, generation: Int, code: String, message: Int, sourceBytes: Long): Shown =
-        Shown.Fallback(name, generation) { strings ->
+    private fun failed(name: String, tab: Int, generation: Int, code: String, message: Int, sourceBytes: Long): Shown =
+        Shown.Fallback(name, tab, generation) { strings ->
             HostMessages.failureReport(code, strings.getString(message), sourceBytes)
         }
 
@@ -349,11 +380,10 @@ class MainActivity : Activity() {
         root.removeAllViews()
         root.addView(view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         webView = view
-        portPosted = false
         readerReady = false
         // The page is told the phone's language; a language chosen in the
         // settings comes in the host message, so "System" stays the phone's.
-        view.loadUrl(ReaderAssets.pageUrl(systemLanguage()))
+        view.loadUrl(ReaderAssets.pageUrl(systemLanguage(), opening = loading || shown != Shown.Empty))
     }
 
     private inner class ReaderClient : WebViewClient() {
@@ -362,6 +392,12 @@ class MainActivity : Activity() {
             val url = request.url.toString()
             if (request.method != "GET") return refuse(url)
             if (ReaderAssets.isDeckUrl(url)) return serveDeck(url)
+            if (url == ReaderAssets.CONNECT_URL) {
+                // The page asks for its port while it is still loading, so
+                // the presentation can be in the first picture it draws.
+                main.post { if (view === webView && !readerReady) connect(view) }
+                return answer("text/plain; charset=utf-8", ByteArray(0))
+            }
             val asset = ReaderAssets.route(url) ?: return refuse(url)
             return try {
                 val body = if (asset.assetPath == "${ReaderAssets.READER_ROOT}/${ReaderAssets.PAGE_PATH}") {
@@ -379,16 +415,12 @@ class MainActivity : Activity() {
         // still tries to navigate is refused.
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
 
-        override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
-            portPosted = false
-        }
-
+        // Once more if the page has not answered on its first port: a port
+        // sent before the WebView had switched to this page is lost.
         override fun onPageFinished(view: WebView, url: String) {
-            if (view === webView && !portPosted && url.startsWith(ReaderAssets.PAGE_URL)) {
-                portPosted = true
-                phase("page loaded")
-                connect(view)
-            }
+            if (view !== webView || !url.startsWith(ReaderAssets.PAGE_URL)) return
+            phase("page loaded")
+            if (!readerReady) connect(view)
         }
 
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
@@ -415,7 +447,7 @@ class MainActivity : Activity() {
         deckRequests += url
         val current = shown as? Shown.Presentation ?: return refuse(url)
         val served = try {
-            current.deck.serve(url, HostMessages.TAB, current.generation)
+            current.deck.serve(url, current.tab, current.generation)
         } catch (closed: IllegalStateException) {
             null // Replaced by a newer presentation while this was asked.
         } catch (error: OutOfMemoryError) {
@@ -437,7 +469,8 @@ class MainActivity : Activity() {
         return WebResourceResponse("text/plain", "utf-8", 404, "Not Found", HEADERS, ByteArrayInputStream(ByteArray(0)))
     }
 
-    private fun connect(view: WebView) {
+    /** Gives the page a port to talk to the app on, in place of any before it. */
+    internal fun connect(view: WebView) {
         val (mine, theirs) = view.createWebMessageChannel()
         mine.setWebMessageCallback(
             object : WebMessagePort.WebMessageCallback() {
@@ -473,7 +506,7 @@ class MainActivity : Activity() {
                 sendCurrentView()
             }
             ReaderCommand.Open -> pickPresentation()
-            ReaderCommand.Reload -> source?.let(::open)
+            ReaderCommand.Reload -> source?.let { open(it, again = true) }
             ReaderCommand.OpenInEditor -> openInAnotherApp()
             is ReaderCommand.SetTheme -> {
                 theme = command.theme
@@ -489,15 +522,53 @@ class MainActivity : Activity() {
                 sendHost()
                 if (shown is Shown.Fallback) sendCurrentView()
             }
+            ReaderCommand.ClearPlaces -> clearPlaces()
             is ReaderCommand.Link -> followLink(command.href)
             is ReaderCommand.Present -> setPresenting(command.on)
             is ReaderCommand.Rendered -> {
                 phase("rendered")
                 Log.i(TIMING, "rendered slide ${command.slide} in ${command.ms} ms")
                 if (awaitingFirstRender && command.generation == generation) reportDrawn()
+                remember(command.generation, command.slide)
             }
             is ReaderCommand.RenderFailed -> if (awaitingFirstRender) reportDrawn()
             is ReaderCommand.Back -> setBackToPage(command.open)
+        }
+    }
+
+    // Reading positions (docs/SPEC.md, section 9)
+
+    private val savePlaces = Runnable {
+        try {
+            worker.execute { Places.save(this) }
+        } catch (stopped: RejectedExecutionException) {
+            // Closed meanwhile; onPause has saved.
+        }
+    }
+
+    private fun remember(generation: Int, slide: Int) {
+        val current = shown as? Shown.Presentation ?: return
+        if (current.generation != generation || slide < 0) return
+        // The slide a file opens on counts once, so a presentation that is
+        // only looked at is the newest too and not the next to be dropped.
+        if (current.remembered && slide == current.slide) return
+        current.remembered = true
+        if (slide != current.slide) current.first = null
+        current.slide = slide
+        val keys = current.places ?: return
+        if (!Places.set(this, keys, slide)) return
+        // Soon, for an app that is ended without a pause; at most once per
+        // SAVE_MS while a reader pages on.
+        main.removeCallbacks(savePlaces)
+        main.postDelayed(savePlaces, SAVE_MS)
+    }
+
+    private fun clearPlaces() {
+        main.removeCallbacks(savePlaces)
+        if (Places.clear(this)) {
+            send(HostMessages.placesCleared())
+        } else {
+            send(HostMessages.status(PLACES_NOT_CLEARED, "error"))
         }
     }
 
@@ -513,10 +584,10 @@ class MainActivity : Activity() {
             }
             is Shown.Presentation -> {
                 phase("presentation sent")
-                send(HostMessages.document(current.generation, current.name, current.index))
+                send(HostMessages.document(current.tab, current.generation, current.name, current.index, current.slide, current.first))
             }
             is Shown.Fallback -> {
-                send(HostMessages.fallback(current.generation, current.name, current.report(strings)))
+                send(HostMessages.fallback(current.tab, current.generation, current.name, current.report(strings)))
                 if (awaitingFirstRender) reportDrawn()
             }
         }
@@ -678,7 +749,7 @@ class MainActivity : Activity() {
 
     // Language
 
-    /** The language Android picks for the app: "en", "zh-CN" or "ja". */
+    /** The language Android picks for the app: "en", "zh-CN", "ja" or "ru". */
     private fun systemLanguage(): String = resources.getString(R.string.interface_language)
 
     /** Resources for the app's own strings in the chosen language, or the phone's. */
@@ -753,6 +824,12 @@ class MainActivity : Activity() {
 
         /** The desktop host's words when a link is refused (src/windows/App.cpp, HandleLink). */
         const val LINKS_REFUSED = "LeanSlides opens web and email links only."
+
+        /** The desktop host's words (src/windows/App.cpp, ClearPlaces). */
+        const val PLACES_NOT_CLEARED = "LeanSlides could not delete its reading positions file."
+
+        /** How long after a slide change its place is written while the app stays on screen. */
+        const val SAVE_MS = 400L
 
         /** The desktop host's headers on every answer. */
         val HEADERS = mapOf("X-Content-Type-Options" to "nosniff", "Cache-Control" to "no-store")

@@ -1,6 +1,7 @@
 package io.github.abooodbah.leanslides
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -28,7 +29,12 @@ class ReaderCommandTest {
     @Test
     fun theDesktopsSettingNames() {
         assertEquals(setOf("system", "light", "dark", "dim", "dusk"), ReaderCommand.THEMES)
-        assertEquals(setOf("auto", "en", "zh-CN", "ja"), ReaderCommand.LANGUAGES)
+        assertEquals(setOf("auto", "en", "zh-CN", "ja", "ru"), ReaderCommand.LANGUAGES)
+    }
+
+    @Test
+    fun forgettingAllPlacesIsHeard() {
+        assertNotNull(parse("{\"type\":\"clearPlaces\"}"))
     }
 
     @Test

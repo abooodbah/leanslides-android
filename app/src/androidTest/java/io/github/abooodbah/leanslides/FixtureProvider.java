@@ -7,13 +7,18 @@ import android.database.MatrixCursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
 import android.provider.OpenableColumns;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
 
 /**
  * Serves the committed test files (fixtures/ in the test APK's assets)
@@ -21,7 +26,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * seeking or on a file path. The path is the fixture path, for example
  * desktop/tests/hosts/fixtures/smoke.pptx. Names ending in "-nosize" report
  * no size; "huge.pptx" streams 65 MiB of zeros, as a broken download would.
- * Names ending in "-cut" serve the first half of the file, as a download cut
+ * Names ending in "-renamed" are the same bytes under another name;
+ * "-edited" is the file with one part more, as an edited one has other parts.
+ * Names ending in "-slow" wait SLOW_MS before the first byte, as a file that
+ * is still in the cloud does. Names ending in "-cut" serve the first half of the file, as a download cut
  * short does.
  *
  * <p>Written in Java on purpose: Android runs this provider in the test
@@ -33,6 +41,9 @@ public final class FixtureProvider extends ContentProvider {
 
     /** One MiB past the app's 64 MiB limit. */
     public static final long HUGE_BYTES = 65L * 1024 * 1024;
+
+    /** How long a "-slow" file keeps its reader waiting. */
+    public static final long SLOW_MS = 4000;
 
     private static final ConcurrentHashMap<String, Long> WRITTEN = new ConcurrentHashMap<>();
 
@@ -71,13 +82,15 @@ public final class FixtureProvider extends ContentProvider {
     @Override
     public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) {
         String path = pathOf(uri);
+        boolean renamed = path.endsWith("-renamed");
         String[] columns = projection != null
             ? projection
             : new String[] {OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE};
         Object[] row = new Object[columns.length];
         for (int i = 0; i < columns.length; i++) {
             if (OpenableColumns.DISPLAY_NAME.equals(columns[i])) {
-                row[i] = path.substring(path.lastIndexOf('/') + 1).replace("-nosize", "").replace("-cut", "");
+                row[i] = path.substring(path.lastIndexOf('/') + 1).replace("-nosize", "").replace("-cut", "").replace("-slow", "").replace("-edited", "");
+                if (renamed) row[i] = "another name.pptx";
             } else if (OpenableColumns.SIZE.equals(columns[i])) {
                 try {
                     row[i] = path.contains("-nosize") ? null : sizeOf(path);
@@ -107,6 +120,7 @@ public final class FixtureProvider extends ContentProvider {
         new Thread(() -> {
             long[] total = {0};
             try (OutputStream out = new ParcelFileDescriptor.AutoCloseOutputStream(write)) {
+                if (path.endsWith("-slow")) SystemClock.sleep(SLOW_MS);
                 write(path, (chunk, length) -> {
                     out.write(chunk, 0, length);
                     total[0] += length;
@@ -136,7 +150,7 @@ public final class FixtureProvider extends ContentProvider {
     }
 
     private long sizeOf(String path) throws IOException {
-        String clean = path.replace("-nosize", "");
+        String clean = path.replace("-nosize", "").replace("-slow", "").replace("-renamed", "");
         if (isHuge(clean)) return HUGE_BYTES;
         // Assets may be compressed in the APK, so count instead of asking.
         long[] total = {0};
@@ -145,12 +159,17 @@ public final class FixtureProvider extends ContentProvider {
     }
 
     private void write(String path, Sink out) throws IOException {
-        String clean = path.replace("-nosize", "");
+        String clean = path.replace("-nosize", "").replace("-slow", "").replace("-renamed", "");
         if (clean.endsWith("-cut")) {
             ByteArrayOutputStream whole = new ByteArrayOutputStream();
             write(clean.substring(0, clean.length() - "-cut".length()), (chunk, length) -> whole.write(chunk, 0, length));
             byte[] bytes = whole.toByteArray();
             out.write(bytes, bytes.length / 2);
+            return;
+        }
+        if (clean.endsWith("-edited")) {
+            byte[] bytes = edited(clean.substring(0, clean.length() - "-edited".length()));
+            out.write(bytes, bytes.length);
             return;
         }
         byte[] buffer = new byte[64 * 1024];
@@ -162,6 +181,24 @@ public final class FixtureProvider extends ContentProvider {
             int read;
             while ((read = input.read(buffer)) >= 0) out.write(buffer, read);
         }
+    }
+
+    private byte[] edited(String path) throws IOException {
+        ByteArrayOutputStream whole = new ByteArrayOutputStream();
+        write(path, (chunk, length) -> whole.write(chunk, 0, length));
+        ByteArrayOutputStream result = new ByteArrayOutputStream();
+        byte[] buffer = new byte[64 * 1024];
+        try (ZipInputStream from = new ZipInputStream(new ByteArrayInputStream(whole.toByteArray()));
+             ZipOutputStream to = new ZipOutputStream(result)) {
+            for (ZipEntry entry = from.getNextEntry(); entry != null; entry = from.getNextEntry()) {
+                to.putNextEntry(new ZipEntry(entry.getName()));
+                int read;
+                while ((read = from.read(buffer)) >= 0) to.write(buffer, 0, read);
+            }
+            to.putNextEntry(new ZipEntry("ppt/edited.txt"));
+            to.write('x');
+        }
+        return result.toByteArray();
     }
 
     private static boolean isHuge(String path) {

@@ -32,8 +32,20 @@ object Reader {
             .setClass(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
-    fun open(name: String, type: String = PPTX): ActivityScenario<MainActivity> =
+    /** Opens a file as if for the first time: no test starts on a slide that another one left. */
+    fun open(name: String, type: String = PPTX): ActivityScenario<MainActivity> {
+        forgetPlaces()
+        return reopen(name, type)
+    }
+
+    /** Opens a file with the places the app remembers. */
+    fun reopen(name: String, type: String = PPTX): ActivityScenario<MainActivity> =
         ActivityScenario.launch(viewIntent(FixtureProvider.uri(name), type))
+
+    fun forgetPlaces() {
+        java.io.File(context.noBackupFilesDir, "places.txt").deleteRecursively()
+        Places.dropMemory()
+    }
 
     /** The WebView major version, or 0 when there is none. */
     val webViewMajor: Int

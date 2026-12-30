@@ -38,7 +38,7 @@ Over the 14 days, at least once:
 - Show the speaker notes, use Find, copy a slide's text, switch between
   light and dark, and rotate the phone.
 - Open a .pptm file and check that nothing in it runs.
-- If the phone is set to Chinese or Japanese, check that the app's words
+- If the phone is set to Chinese, Japanese or Russian, check that the app's words
   read naturally.
 
 Ask them to report anything that does not open, looks different from

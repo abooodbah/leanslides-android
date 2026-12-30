@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 
 /**
  * Every committed test file, opened through the app's own native library,
- * must give byte for byte what the desktop core v0.2.0 gives (golden/, made
+ * must give byte for byte what the desktop core gives (golden/, made
  * by scripts/make-goldens.sh). The text is written exactly as
  * native-tests/GoldenWriter.cpp writes it.
  */

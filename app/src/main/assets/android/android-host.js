@@ -7,7 +7,7 @@
 //   both ways through that port. Posts made before it arrives wait for it.
 // - The interface language. "System" in the reader follows
 //   navigator.languages[0]; the app puts the language Android chose for it
-//   from the phone's languages (?lang=en, zh-CN or ja) there, so the page
+//   from the phone's languages (?lang=en, zh-CN, ja or ru) there, so the page
 //   and the app agree. A language chosen in the settings comes in the host
 //   message, as on the desktop.
 // - Words the desktop does not have: "Open in another app" and the version
@@ -20,8 +20,9 @@
 (function () {
   "use strict";
 
-  var LANGUAGES = ["en", "zh-CN", "ja"];
-  var wanted = new URLSearchParams(window.location.search).get("lang");
+  var LANGUAGES = ["en", "zh-CN", "ja", "ru"];
+  var parameters = new URLSearchParams(window.location.search);
+  var wanted = parameters.get("lang");
   if (LANGUAGES.indexOf(wanted) >= 0) {
     try {
       Object.defineProperty(navigator, "language", { get: function () { return wanted; } });
@@ -41,7 +42,8 @@
 
   // "language.auto" says "Same as Windows" on the desktop. On a phone the
   // choice follows the phone, which the desktop's own word for the system
-  // theme says in each language ("System", "跟随系统", "システム").
+  // theme says in each language ("System", "跟随系统", "システム"). In Russian
+  // that word agrees with "theme", so the language has a word of its own.
   function addStrings(api) {
     if (!api || !api.tables || !api.tables.en) return;
     Object.keys(api.tables).forEach(function (language) {
@@ -50,9 +52,19 @@
         if (language === "en") table[key] = ANDROID_STRINGS[key];
         else delete table[key];
       });
-      if (table["theme.system"]) table["language.auto"] = table["theme.system"];
+      if (table["theme.system"]) table["language.auto"] = language === "ru" ? "Системный" : table["theme.system"];
+      var words = PHONE_WORDS[language];
+      if (words && table["places.note"]) table["places.note"] = table["places.note"].replace(words[0], words[1]);
     });
   }
+
+  // The desktop's note on reading positions names the computer.
+  var PHONE_WORDS = {
+    "en": ["on this computer only", "on this phone only"],
+    "zh-CN": ["只保存在这台电脑上", "只保存在这部手机上"],
+    "ja": ["このコンピューターだけ", "このスマートフォンだけ"],
+    "ru": ["только на этом компьютере", "только на этом телефоне"]
+  };
 
   // i18n.js sets window.LeanSlidesStrings once; the strings are added at that
   // moment, before reader.js reads any of them.
@@ -70,11 +82,35 @@
     // Without the setter the page shows the desktop's words.
   }
 
+  // With a file on its way the page draws nothing until the file is there,
+  // or until OPENING_MS have passed. Drawing the empty screen first made
+  // every start draw the page twice, and the second picture, the slide, had
+  // to wait for the first.
+  var OPENING_MS = 700;
+
+  function endOpening() {
+    if (document.documentElement.hasAttribute("data-opening")) document.documentElement.removeAttribute("data-opening");
+  }
+
+  if (parameters.get("opening") === "1") {
+    document.documentElement.setAttribute("data-opening", "");
+    window.setTimeout(endOpening, OPENING_MS);
+    var opening = new MutationObserver(function () {
+      if (/^(ready|failed|fallback)$/.test(document.documentElement.dataset.renderState || "")) {
+        opening.disconnect();
+        endOpening();
+      }
+    });
+    opening.observe(document.documentElement, { attributes: true, attributeFilter: ["data-render-state"] });
+  }
+
   var port = null;
   var waiting = [];
+  var posted = [];
   var listeners = [];
 
   function deliver(data) {
+    beginControls();
     var event = { data: data };
     listeners.slice().forEach(function (listener) {
       try {
@@ -87,18 +123,30 @@
   }
 
   window.addEventListener("message", function (event) {
-    if (port || event.data !== "leanslides-port" || !event.ports || !event.ports[0]) return;
+    if (event.data !== "leanslides-port" || !event.ports || !event.ports[0]) return;
+    // The app sends another port only when it has heard nothing on the last
+    // one, so what was posted there is posted again.
     port = event.ports[0];
-    port.onmessage = function (message) { deliver(message.data); };
-    waiting.splice(0).forEach(function (text) { port.postMessage(text); });
+    port.onmessage = function (message) {
+      posted = null;
+      deliver(message.data);
+    };
+    if (posted) posted = posted.concat(waiting.splice(0));
+    (posted || waiting.splice(0)).forEach(function (text) { port.postMessage(text); });
   });
+  // Asks for the port now, not when the whole page has loaded.
+  fetch("/android-connect").catch(function () {});
 
   window.chrome = window.chrome || {};
   window.chrome.webview = Object.freeze({
     postMessage: function (text) {
       var value = String(text);
-      if (port) port.postMessage(value);
-      else waiting.push(value);
+      if (!port) {
+        waiting.push(value);
+        return;
+      }
+      if (posted) posted.push(value);
+      port.postMessage(value);
     },
     addEventListener: function (type, listener) {
       if (type === "message" && typeof listener === "function") listeners.push(listener);
@@ -594,8 +642,6 @@
     watchSlideShape();
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addControls);
-  else addControls();
 
   // Escape closes an open sheet, and Tab goes round the sheet's controls
   // only: the page behind it is dimmed and out of reach, as for a finger.
@@ -673,8 +719,20 @@
     });
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchBack);
-  else watchBack();
+  // The app's first message can bring the slide before DOMContentLoaded. It
+  // answers reader.js, so the page's own elements are there by then, and the
+  // buttons go in before the slide is drawn, not after it.
+  var controlsBegun = false;
+
+  function beginControls() {
+    if (controlsBegun) return;
+    controlsBegun = true;
+    addControls();
+    watchBack();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", beginControls);
+  else beginControls();
 
   window.LeanSlidesAndroid = Object.freeze({
     connected: function () { return port !== null; },

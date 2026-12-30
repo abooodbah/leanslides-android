@@ -124,6 +124,82 @@ class LaunchTest {
     }
 
     @Test
+    fun aFileIsDrawnWithoutTheEmptyScreenBeforeIt() {
+        Reader.assumeReader()
+        Reader.open(Reader.SMOKE).use { scenario ->
+            Reader.waitForDeck(scenario)
+            // The page was told a file was coming, and is visible again.
+            assertEquals(true, Reader.js(scenario, "location.search.indexOf('opening=1') > 0"))
+            assertEquals("visible", Page.style(scenario, "#stage", "visibility"))
+            assertEquals(false, Reader.js(scenario, "document.documentElement.hasAttribute('data-opening')"))
+        }
+        launch().use { scenario ->
+            Reader.waitFor(scenario, "document.documentElement.dataset.platform === 'android'")
+            assertEquals(false, Reader.js(scenario, "location.search.indexOf('opening') > 0"))
+            assertEquals("visible", Page.style(scenario, "#statePane", "visibility"))
+        }
+    }
+
+    @Test
+    fun aFileThatTakesLongToArriveLeavesTheOpenButtonInReach() {
+        Reader.assumeReader()
+        Reader.open("${Reader.SMOKE}-slow").use { scenario ->
+            Reader.waitFor(scenario, "document.getElementById('readerPane') && !document.documentElement.hasAttribute('data-opening')")
+            assertEquals("the file is still on its way", true, Reader.js(scenario, "document.getElementById('readerPane').hidden"))
+            assertEquals("visible", Page.style(scenario, "#openButton", "visibility"))
+            Reader.waitForDeck(scenario)
+            assertEquals("smoke.pptx", Reader.text(scenario, "#fileName"))
+        }
+    }
+
+    @Test
+    fun theAppAndThePageStillHearEachOtherAfterASecondPort() {
+        Reader.assumeReader()
+        Reader.open(Reader.SMOKE).use { scenario ->
+            Reader.waitForDeck(scenario)
+            scenario.onActivity { it.connect(it.webViewForTest!!) }
+            Reader.waitFor(scenario, "document.documentElement.dataset.renderState === 'ready'")
+            // The app refuses this link and says so on the page: one message
+            // each way, on the new port.
+            val deadline = android.os.SystemClock.uptimeMillis() + 10_000
+            while (Reader.js(scenario, "document.getElementById('statusToast').hidden") == true &&
+                android.os.SystemClock.uptimeMillis() < deadline
+            ) {
+                Reader.js(scenario, "window.chrome.webview.postMessage(JSON.stringify({type:'link',href:'javascript:alert(1)'}))")
+                android.os.SystemClock.sleep(200)
+            }
+            assertTrue(Reader.text(scenario, "#statusToast").orEmpty().contains("web and email links only"))
+        }
+    }
+
+    @Test
+    fun aSecondFileStartsOnItsOwnSlideAndAFileReadAgainKeepsItsSlide() {
+        Reader.assumeReader()
+        Reader.open(Reader.SMOKE).use { scenario ->
+            Reader.waitForDeck(scenario)
+            Reader.js(scenario, "document.getElementById('androidNext').click()")
+            Reader.waitFor(scenario, "document.getElementById('slideCounter').textContent === 'Slide 2 of 3'")
+            Reader.js(scenario, "window.chrome.webview.postMessage(JSON.stringify({type:'reload'}))")
+            val deadline = android.os.SystemClock.uptimeMillis() + 10_000
+            while (Reader.activity(scenario).deckRequests.none { "/deck/1/2/" in it } && android.os.SystemClock.uptimeMillis() < deadline) {
+                android.os.SystemClock.sleep(100)
+            }
+            assertTrue("read again", Reader.activity(scenario).deckRequests.any { "/deck/1/2/" in it })
+            Reader.waitForDeck(scenario)
+            assertEquals("Slide 2 of 3", Reader.text(scenario, "#slideCounter"))
+            val intent = Reader.viewIntent(FixtureProvider.uri(Reader.GARDEN))
+            var launched: Intent? = null
+            scenario.onActivity {
+                launched = it.intent
+                instrumentation.callActivityOnNewIntent(it, intent)
+            }
+            Reader.waitFor(scenario, "document.getElementById('fileName').textContent === 'community-garden-plan.pptx'")
+            assertEquals("Slide 1 of 5", Reader.text(scenario, "#slideCounter"))
+            scenario.onActivity { it.intent = launched }
+        }
+    }
+
+    @Test
     fun aFileSentToARunningEmptyAppReplacesTheEmptyScreen() {
         Reader.assumeReader()
         launch().use { scenario ->

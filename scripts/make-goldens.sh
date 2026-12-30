@@ -1,25 +1,27 @@
 #!/usr/bin/env bash
-# Writes golden/<fixture>.txt: what the desktop core at v0.2.0 answers for
+# Writes golden/<fixture>.txt: what the desktop core answers for
 # every committed test file (index, each slide, details, each picture's
 # type, size and CRC-32). The Android core must answer byte for byte the same.
 #
 #   scripts/make-goldens.sh DESKTOP_CHECKOUT
 #
-# DESKTOP_CHECKOUT is a checkout of github.com/abooodbah/leanslides at tag
-# v0.2.0 (e88017b). The script refuses any other commit. It compiles the
+# DESKTOP_CHECKOUT is a checkout of github.com/abooodbah/leanslides at the
+# commit the shipped copies come from (the first line of
+# third_party/desktop-files.sha256). The script refuses any other commit. It compiles the
 # desktop's own src/core with the same options as the app (-O2,
 # -ffp-contract=off), so a difference can only come from the copied sources.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")/.." && pwd)"
 desktop="$(cd "${1:?usage: make-goldens.sh DESKTOP_CHECKOUT}" && pwd)"
-expected=e88017b
+expected="$(sed -n '1s/.*(\(.*\))$/\1/p' "$here/third_party/desktop-files.sha256")"
+[ -n "$expected" ] || { echo "third_party/desktop-files.sha256 names no commit" >&2; exit 1; }
 if [ -d "$desktop/.git" ] || git -C "$desktop" rev-parse >/dev/null 2>&1; then
   commit="$(git -C "$desktop" rev-parse --short=7 HEAD)"
-  [ "$commit" = "$expected" ] || { echo "desktop checkout is at $commit, not v0.2.0 ($expected)" >&2; exit 1; }
+  [ "$commit" = "$expected" ] || { echo "desktop checkout is at $commit, not at $expected" >&2; exit 1; }
   [ -z "$(git -C "$desktop" status --porcelain -- src third_party)" ] || { echo "desktop checkout has local changes" >&2; exit 1; }
 elif [ "${DESKTOP_COMMIT:-}" != "$expected" ]; then
-  echo "not a git checkout; set DESKTOP_COMMIT=$expected if it is an export of v0.2.0" >&2
+  echo "not a git checkout; set DESKTOP_COMMIT=$expected if it is an export of that commit" >&2
   exit 1
 fi
 

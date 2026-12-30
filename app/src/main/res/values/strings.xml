@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The app's own text. English is the fallback: values-zh-rCN and values-ja
-     translate only the strings desktop LeanSlides translates, with the
-     desktop's words (assets/i18n.js at v0.2.0). -->
+<!-- The app's own text. English is the fallback: values-zh-rCN, values-ja
+     and values-ru translate only the strings desktop LeanSlides translates, with the
+     desktop's words (assets/i18n.js). -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="app_name" translatable="false">LeanSlides</string>
 

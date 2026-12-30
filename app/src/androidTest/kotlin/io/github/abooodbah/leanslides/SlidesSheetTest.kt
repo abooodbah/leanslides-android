@@ -48,11 +48,11 @@ class SlidesSheetTest {
             Reader.waitForDeck(scenario)
             for (dp in listOf(411, 360, 320)) {
                 Page.narrow(scenario, dp)
-                val button = Page.box(scenario, "#slidesButton")!!
+                val button = Page.shownBox(scenario, "#slidesButton")
                 assertEquals("width at $dp dp", 48.0, button.width, 0.5)
                 assertEquals("height at $dp dp", 48.0, button.height, 0.5)
                 assertEquals("16 px from the right edge at $dp dp", 16.0, Page.width(scenario) - button.right, 0.5)
-                val bar = Page.box(scenario, ".status")!!
+                val bar = Page.shownBox(scenario, ".status")
                 assertEquals("16 px above the bar at $dp dp", 16.0, bar.top - button.bottom, 0.5)
             }
         }
@@ -94,7 +94,7 @@ class SlidesSheetTest {
     fun theButtonKeepsItsCornerInARightToLeftLanguageAndFile() {
         Reader.open("android/features/arabic.pptx").use { scenario ->
             Reader.waitForDeck(scenario)
-            val button = Page.box(scenario, "#slidesButton")!!
+            val button = Page.shownBox(scenario, "#slidesButton")
             assertEquals(16.0, Page.width(scenario) - button.right, 0.5)
             assertTrue("bottom right, not bottom left", button.left > Page.width(scenario) / 2)
         }
@@ -109,7 +109,7 @@ class SlidesSheetTest {
             assertEquals("dialog", attr("aria-haspopup"))
             assertEquals("false", attr("aria-expanded"))
             assertEquals("slidesSheet", attr("aria-controls"))
-            for ((language, word) in listOf("zh-CN" to "幻灯片", "ja" to "スライド")) {
+            for ((language, word) in listOf("zh-CN" to "幻灯片", "ru" to "Слайды", "ja" to "スライド")) {
                 Page.setLanguage(scenario, language)
                 Reader.waitFor(scenario, "document.getElementById('slidesButton').getAttribute('aria-label') === '$word'")
             }
@@ -126,16 +126,16 @@ class SlidesSheetTest {
             Reader.waitFor(scenario, "document.getElementById('stage').dataset.zoom === 'fit'")
             for (dp in listOf(411, 360, 320)) {
                 Page.narrow(scenario, dp)
-                val button = Page.box(scenario, "#slidesButton")!!
-                val slide = Page.box(scenario, "#stage .slide-frame")!!
+                val button = Page.shownBox(scenario, "#slidesButton")
+                val slide = Page.shownBox(scenario, "#stage .slide-frame")
                 assertFalse("the fitted slide at $dp dp: $slide, the button: $button", button.overlaps(slide))
             }
             // With the notes open, the last line scrolls clear of the button.
             Page.narrow(scenario, 411)
             Reader.tap(scenario, "#notesButton")
             Reader.waitFor(scenario, "!document.getElementById('notesPanel').hidden")
-            val button = Page.box(scenario, "#slidesButton")!!
-            val slide = Page.box(scenario, "#stage .slide-frame")!!
+            val button = Page.shownBox(scenario, "#slidesButton")
+            val slide = Page.shownBox(scenario, "#stage .slide-frame")
             assertFalse("the fitted slide with the notes open", button.overlaps(slide))
             Reader.js(scenario, "(function(){var n=document.getElementById('notesPanel');n.scrollTop=n.scrollHeight})()")
             val last = Reader.js(
@@ -166,8 +166,8 @@ class SlidesSheetTest {
                 "(function(){var r=document.querySelector('#stage .slide-frame').getBoundingClientRect();return r.height>r.width*1.5})()",
             )
             Thread.sleep(1_000)
-            val button = Page.box(scenario, "#slidesButton")!!
-            val slide = Page.box(scenario, "#stage .slide-frame")!!
+            val button = Page.shownBox(scenario, "#slidesButton")
+            val slide = Page.shownBox(scenario, "#stage .slide-frame")
             val where = "stage ${Page.box(scenario, "#stage")}, margin ${Page.style(scenario, "#stage", "margin-bottom")}, " +
                 "bar ${Page.box(scenario, ".status")}"
             assertFalse("the tall slide $slide, the button $button, $where", button.overlaps(slide))
@@ -243,7 +243,7 @@ class SlidesSheetTest {
                 Page.narrow(scenario, dp)
                 openSheet(scenario)
                 assertEquals("Slides", Reader.text(scenario, "#slidesSheetTitle")?.trim()?.lowercase()?.replaceFirstChar { it.uppercase() })
-                val sheet = Page.box(scenario, "#slidesSheet")!!
+                val sheet = Page.shownBox(scenario, "#slidesSheet")
                 assertEquals("the sheet reaches the bottom edge", Page.height(scenario), sheet.bottom, 0.5)
                 assertEquals("and both sides", 0.0, sheet.left, 0.5)
                 assertEquals(Page.width(scenario), sheet.right, 0.5)
@@ -255,7 +255,7 @@ class SlidesSheetTest {
                 val columns = (0 until cells.length()).map { cells.getJSONArray(it).getInt(0) }.distinct()
                 assertEquals("two columns at $dp dp: $lefts", 2, columns.size)
                 assertTrue("both columns inside the sheet at $dp dp: $lefts", (0 until cells.length()).all { cells.getJSONArray(it).getInt(2) <= Page.width(scenario) })
-                val frame = Page.box(scenario, "#thumbList .thumb-frame")!!
+                val frame = Page.shownBox(scenario, "#thumbList .thumb-frame")
                 assertTrue("a thumbnail is not cut at $dp dp", frame.right <= Page.width(scenario) && frame.width > 100)
                 assertEquals("the current slide is marked", "1", Reader.js(scenario, "document.querySelector('#thumbList [aria-current=true]').dataset.slide"))
                 val inView = Reader.js(
@@ -308,7 +308,7 @@ class SlidesSheetTest {
             Reader.waitFor(scenario, "document.getElementById('slidesSheet').hidden")
             openSheet(scenario)
             // A tap on the dimmed page above the sheet.
-            val sheet = Page.box(scenario, "#slidesSheet")!!
+            val sheet = Page.shownBox(scenario, "#slidesSheet")
             Reader.tapAt(scenario, Page.width(scenario) / 2, sheet.top / 2, "tap on the dimmed page")
             Reader.waitFor(scenario, "document.getElementById('slidesSheet').hidden")
             openSheet(scenario)
@@ -325,7 +325,7 @@ class SlidesSheetTest {
             Reader.waitForDeck(scenario)
             openSheet(scenario)
             Reader.waitFor(scenario, "document.querySelector('#thumbList .thumb:nth-child(1) .slide')")
-            val close = Page.box(scenario, "#slidesSheet .android-sheet-close")!!
+            val close = Page.shownBox(scenario, "#slidesSheet .android-sheet-close")
             assertTrue("the close button is 44 px or more: $close", close.width >= 43.5 && close.height >= 43.5)
             assertEquals("[]", Page.badControls(scenario, "#slidesSheet", 44))
             val sheetOnly = Reader.js(
@@ -337,8 +337,8 @@ class SlidesSheetTest {
     }
 
     @Test
-    fun nothingIsCutOffAt320DpWithTheSheetOrTextInFindInChineseAndJapanese() {
-        for (language in listOf("zh-CN", "ja")) {
+    fun nothingIsCutOffAt320DpWithTheSheetOrTextInFindInChineseJapaneseAndRussian() {
+        for (language in listOf("zh-CN", "ja", "ru")) {
             Reader.open(Reader.GARDEN).use { scenario ->
                 Reader.waitForDeck(scenario)
                 Page.setLanguage(scenario, language)
@@ -367,7 +367,7 @@ class SlidesSheetTest {
             Reader.waitForDeck(scenario)
             Reader.tap(scenario, "#settingsButton")
             Reader.waitFor(scenario, "!document.getElementById('settingsPanel').hidden")
-            val panel = Page.box(scenario, "#settingsPanel")!!
+            val panel = Page.shownBox(scenario, "#settingsPanel")
             assertEquals("the settings reach the bottom edge", Page.height(scenario), panel.bottom, 0.5)
             assertEquals(0.0, panel.left, 0.5)
             assertEquals(Page.width(scenario), panel.right, 0.5)

@@ -83,7 +83,7 @@ skeleton's library; the tag goes on #8's merge commit.
 - Translations of the strings that exist only on Android (listed in #4).
 - The phone checks a person has to do: start time on a real phone,
   gestures, TalkBack, a tablet, opening from Files, Gmail and Drive, and a
-  native reader for the Chinese and Japanese.
+  native reader for the Chinese, Japanese and Russian.
 - Play Console setup and the closed test (`store/closed-test.md`); these
   need the maintainer's account.
 
@@ -131,11 +131,43 @@ gh workflow run release.yml -f tag=v0.2.0
 gh workflow run play-bundle.yml -f tag=v0.2.0
 ```
 
+## Unreleased: reopening, Russian and the start
+
+- A presentation reopens on its last slide (`docs/SPEC.md`, section 9), and
+  the interface is in Russian too. The core and the reader page come from a
+  desktop commit after v0.3.1. **Before a release, take them from the tag of
+  the desktop release that holds it** (`scripts/update-core.sh`, then
+  `scripts/make-goldens.sh`, then `docs/ORIGIN.md` and
+  `THIRD_PARTY_NOTICES.md`).
+- Why 0.2.0 started slowly with a file (trace run 52712998036). The page's
+  own work was done in under a second. The rest was the WebView's graphics
+  thread building its drawing programs, 40 to 270 ms each without a GPU,
+  while the app waited for it. The page went through that for several
+  pictures: the start screen, the slide far too large, the slide fitted. Now
+  the first picture is the fitted slide.
+- The two groups of start times came from the timed point. Android's "Fully
+  drawn" comes before the picture is on the screen, sometimes by more than
+  two seconds, and it fell before or after the slow drawing by chance.
+  `scripts/on-screen.sh` therefore looks at the screen itself.
+
+Small file, 18 cold starts each, API 34 emulator, captures about 250 ms
+apart (run 52753739723). Medians, ms from the start command, with the range:
+
+| | main before | the same, second copy | now |
+| --- | ---: | ---: | ---: |
+| Slide on the screen at its right size | 4880 (2360 to 5190) | 4915 (4720 to 5380) | 2580 (2200 to 4570) |
+| Slide on the screen at any size | 2595 (1970 to 4830) | 2620 (2380 to 4570) | 2580 (2200 to 4570) |
+
+So the slide is not there sooner; the wait at a wrong size is gone. What
+Android reports (run 52739991025, 36 and 12 starts each): small file 1757,
+1790 and 949 ms; 300 slides 1705, 2075 and 872 ms; total PSS 124,205,
+124,304 and 123,865 KB. The large file has not been measured on the screen.
+
 ## Known gaps
 
-- Starts with a file are slower and more spread out than in 0.1.0 on the
-  emulator (about two groups of times); the cause that remains is not
-  known. Numbers are in the 0.2.0 release notes.
+- On the emulator a slide still takes about 2.6 s to be on the screen after
+  a cold start. Most of that is the WebView's graphics thread building its
+  drawing programs, which every new process does again.
 - Branches left on GitHub because deleting them from here was refused:
   `slides/probe-*`, `slides/tail-*`, `slides/mut-*`, `slides/measure-trace`,
   `slides/design-before`, `slides/design-tests`, `slides/empty-red`,

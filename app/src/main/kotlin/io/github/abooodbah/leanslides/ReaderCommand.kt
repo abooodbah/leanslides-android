@@ -13,6 +13,7 @@ sealed interface ReaderCommand {
     data object Open : ReaderCommand
     data object Reload : ReaderCommand
     data object OpenInEditor : ReaderCommand
+    data object ClearPlaces : ReaderCommand
     data class Link(val href: String) : ReaderCommand
     data class SetTheme(val theme: String) : ReaderCommand
     data class SetLanguage(val language: String) : ReaderCommand
@@ -25,7 +26,7 @@ sealed interface ReaderCommand {
 
     companion object {
         val THEMES = setOf("system", "light", "dark", "dim", "dusk")
-        val LANGUAGES = setOf("auto", "en", "zh-CN", "ja")
+        val LANGUAGES = setOf("auto", "en", "zh-CN", "ja", "ru")
 
         fun parse(message: String): ReaderCommand? {
             if (message.length > 64 * 1024) return null
@@ -39,6 +40,7 @@ sealed interface ReaderCommand {
                 "open" -> Open
                 "reload" -> Reload
                 "openInEditor" -> OpenInEditor
+                "clearPlaces" -> ClearPlaces
                 "link" -> data.optString("href").takeIf { it.isNotEmpty() && it.length <= 8192 }?.let(::Link)
                 "setTheme" -> data.optString("theme").takeIf { it in THEMES }?.let(::SetTheme)
                 "setLanguage" -> data.optString("language").takeIf { it in LANGUAGES }?.let(::SetLanguage)

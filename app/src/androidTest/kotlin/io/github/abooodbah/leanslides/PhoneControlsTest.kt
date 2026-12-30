@@ -68,13 +68,13 @@ class PhoneControlsTest {
             // The first row, as in the document reader: the name, the theme's dot, Settings, Open in another app, Open.
             val first = listOf("fileName", "themeButton", "settingsButton", "editorButton", "openButton")
             for (id in first) assertTrue("$id is on the first row", visible(scenario, id))
-            val rowOne = first.map { Page.box(scenario, "#$it")!! }
+            val rowOne = first.map { Page.shownBox(scenario, "#$it") }
             assertTrue("the first row is one row: ${rowOne.map { it.centreY }}", rowOne.all { Math.abs(it.centreY - rowOne[0].centreY) < 4 })
             assertTrue("the name comes first, then the buttons from left to right", rowOne.zipWithNext().all { (a, b) -> a.left <= b.left })
             // The second row: Find takes what is left, then Notes, Copy and Present.
             val second = listOf("findInput", "notesButton", "androidCopyButton", "presentButton")
             for (id in second) assertTrue("$id is on the second row", visible(scenario, id))
-            val rowTwo = second.map { Page.box(scenario, "#$it")!! }
+            val rowTwo = second.map { Page.shownBox(scenario, "#$it") }
             assertTrue("the second row is one row: ${rowTwo.map { it.centreY }}", rowTwo.all { Math.abs(it.centreY - rowTwo[0].centreY) < 4 })
             assertTrue("the second row is under the first", rowTwo[0].top >= rowOne.maxOf { it.bottom })
             assertTrue("Find is widest", rowTwo[0].width > 2 * rowTwo.drop(1).maxOf { it.width })
@@ -86,7 +86,7 @@ class PhoneControlsTest {
             assertEquals("4px", Page.style(scenario, ".phone-actions", "gap"))
             assertEquals("4px", Page.style(scenario, ".toolbar", "gap"))
             for (id in listOf("themeButton", "settingsButton", "editorButton", "notesButton", "androidCopyButton", "presentButton")) {
-                val box = Page.box(scenario, "#$id")!!
+                val box = Page.shownBox(scenario, "#$id")
                 assertEquals("$id is 40 px wide", 40.0, box.width, 0.5)
                 assertEquals("$id is 40 px high", 40.0, box.height, 0.5)
             }
@@ -110,6 +110,8 @@ class PhoneControlsTest {
                     "settingsButton" to "设置", "openButton" to "打开"),
                 "ja" to mapOf("notesButton" to "ノート", "presentButton" to "スライドショー", "androidCopyButton" to "スライドのテキストをコピー",
                     "settingsButton" to "設定", "openButton" to "開く"),
+                "ru" to mapOf("notesButton" to "Заметки", "presentButton" to "Показ", "androidCopyButton" to "Скопировать текст слайда",
+                    "settingsButton" to "Настройки", "openButton" to "Открыть"),
             )
             for ((language, names) in expected) {
                 Page.setLanguage(scenario, language)
@@ -230,13 +232,13 @@ class PhoneControlsTest {
                     assertTrue("$id is drawn at $dp dp with text in Find", box != null)
                     assertTrue("$id is inside the page at $dp dp: $box", box!!.left >= 0 && box.right <= width + 0.5)
                 }
-                val count = Page.box(scenario, "#findCount")!!
-                val next = Page.box(scenario, "#androidFindNext")!!
-                val previous = Page.box(scenario, "#androidFindPrevious")!!
+                val count = Page.shownBox(scenario, "#findCount")
+                val next = Page.shownBox(scenario, "#androidFindNext")
+                val previous = Page.shownBox(scenario, "#androidFindPrevious")
                 assertFalse("the count and the match buttons do not overlap", count.overlaps(next) || count.overlaps(previous) || previous.overlaps(next))
                 assertTrue("the match buttons are 40 px or more: $previous $next",
                     previous.width >= 39.5 && next.width >= 39.5 && previous.height >= 39.5 && next.height >= 39.5)
-                val fieldBox = Page.box(scenario, ".search-field")!!
+                val fieldBox = Page.shownBox(scenario, ".search-field")
                 assertFalse("the match buttons are beside the field, not inside it", previous.overlaps(fieldBox) || next.overlaps(fieldBox))
                 for (id in listOf("notesButton", "androidCopyButton", "presentButton")) {
                     assertFalse("$id gives way while Find has text at $dp dp", visible(scenario, id))

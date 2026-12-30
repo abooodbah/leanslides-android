@@ -22,21 +22,32 @@ class HostMessagesTest {
     @Test
     fun aDocumentCarriesTheCoresIndexAsItIs() {
         val index = "{\"slideCount\":3,\"title\":\"Q\\u00e9\",\"x\":1.2500}"
-        val message = HostMessages.document(7, "a \"b\".pptx", index)
+        val message = HostMessages.document(4, 7, "a \"b\".pptx", index)
         assertTrue("the index is passed through byte for byte", message.endsWith(",\"index\":$index}"))
         val json = JSONObject(message)
         assertEquals("document", json.getString("type"))
-        assertEquals(HostMessages.TAB, json.getInt("tab"))
+        assertEquals(4, json.getInt("tab"))
         assertEquals(7, json.getInt("generation"))
         assertEquals("a \"b\".pptx", json.getString("fileName"))
-        assertEquals("https://app.leanslides.invalid/deck/1/7/", json.getString("deckUrl"))
+        assertEquals("https://app.leanslides.invalid/deck/4/7/", json.getString("deckUrl"))
         assertEquals("", json.getString("displayPath"))
+    }
+
+    @Test
+    fun aDocumentSaysWhichSlideItOpensOnAndBringsThatSlide() {
+        val first = "{\"slide\":4,\"model\":{\"w\":720.50}}"
+        val message = HostMessages.document(1, 1, "a.pptx", "{}", place = 4, first = first)
+        val json = JSONObject(message)
+        assertEquals(4, json.getInt("place"))
+        assertTrue("the slide is passed through byte for byte", message.contains(",\"first\":$first,"))
+        val plain = JSONObject(HostMessages.document(1, 1, "a.pptx", "{}"))
+        assertFalse("nothing is said about the first slide of a new file", plain.has("place") || plain.has("first"))
     }
 
     @Test
     fun aFallbackCarriesTheReport() {
         val report = HostMessages.failureReport(HostMessages.CODE_TOO_LARGE, "Too big </script>", 70_000_000)
-        val json = JSONObject(HostMessages.fallback(2, "big.pptx", report))
+        val json = JSONObject(HostMessages.fallback(2, 2, "big.pptx", report))
         assertEquals("fallback", json.getString("type"))
         assertEquals(2, json.getInt("generation"))
         val parsed = json.getJSONObject("report")

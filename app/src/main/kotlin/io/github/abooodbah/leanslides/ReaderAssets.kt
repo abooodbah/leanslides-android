@@ -15,6 +15,9 @@ object ReaderAssets {
     const val PAGE_URL = "$ORIGIN/$PAGE_PATH"
     const val DECK_PREFIX = "$ORIGIN/deck/"
 
+    /** What android-host.js fetches to get its message port (MainActivity.connect). */
+    const val CONNECT_URL = "$ORIGIN/android-connect"
+
     /** The desktop's reader files, copied unchanged by scripts/update-core.sh. */
     const val READER_ROOT = "reader"
 
@@ -43,8 +46,12 @@ object ReaderAssets {
 
     data class Asset(val assetPath: String, val contentType: String)
 
-    /** The page in [language] ("en", "zh-CN" or "ja"), which android-host.js reads. */
-    fun pageUrl(language: String): String = "$PAGE_URL?lang=$language"
+    /**
+     * The page in [language] ("en", "zh-CN", "ja" or "ru"), which android-host.js
+     * reads. [opening] says that a file is on its way, so that the page does
+     * not draw its empty screen first.
+     */
+    fun pageUrl(language: String, opening: Boolean): String = "$PAGE_URL?lang=$language" + if (opening) "&opening=1" else ""
 
     fun isDeckUrl(url: String): Boolean = url.startsWith(DECK_PREFIX)
 

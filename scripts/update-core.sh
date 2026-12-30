@@ -43,6 +43,7 @@ copies=(
   "src/windows/WebViewStart.h:native-tests/desktop/windows/"
   "tests/core/CoreTests.cpp:native-tests/desktop/"
   "tests/core/ModelTests.cpp:native-tests/desktop/"
+  "tests/core/PlacesTests.cpp:native-tests/desktop/"
   "tests/core/TestZip.cpp:native-tests/desktop/"
   "tests/core/TestZip.h:native-tests/desktop/"
   "tests/hosts/fixtures/*:fixtures/desktop/tests/hosts/fixtures/"

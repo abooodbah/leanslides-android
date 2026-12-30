@@ -34,7 +34,7 @@ for mode in light dark; do
   adb shell cmd uimode night "$night" >/dev/null
   adb shell run-as "$PKG" rm -rf files/shots
   adb shell am instrument -w -e designShots "$LABEL-$mode" -e narrow no -e class "$PKG.DesignShots" "$RUNNER" | tee "design-shots/run-$mode.txt"
-  # Chinese and Japanese at 320 dp: the whole 1080 px screen is 320 dp wide.
+  # Chinese, Japanese and Russian at 320 dp: the whole 1080 px screen is 320 dp wide.
   adb shell wm density 540
   sleep 5
   quiet_status_bar

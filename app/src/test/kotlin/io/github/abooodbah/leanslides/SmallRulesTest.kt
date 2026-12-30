@@ -69,6 +69,8 @@ class SmallRulesTest {
         assertEquals("en", InterfaceLanguage.resolve("auto", "fr"))
         assertEquals("ja", InterfaceLanguage.resolve("ja", "zh-CN"))
         assertEquals("en", InterfaceLanguage.resolve("en", "ja"))
+        assertEquals("ru", InterfaceLanguage.settingName("ru"))
+        assertEquals("ru", InterfaceLanguage.resolve("auto", "ru"))
     }
 
     @Test
