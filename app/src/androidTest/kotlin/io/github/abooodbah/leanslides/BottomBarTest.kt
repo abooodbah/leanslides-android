@@ -47,9 +47,9 @@ class BottomBarTest {
                 Reader.waitForDeck(scenario)
                 if (dp > 0) Page.narrow(scenario, dp)
                 val width = Page.width(scenario)
-                val previous = Page.box(scenario, "#androidPrevious")!!
-                val position = Page.box(scenario, "#slideCounter")!!
-                val next = Page.box(scenario, "#androidNext")!!
+                val previous = Page.shownBox(scenario, "#androidPrevious")
+                val position = Page.shownBox(scenario, "#slideCounter")
+                val next = Page.shownBox(scenario, "#androidNext")
                 val where = "at ${if (dp > 0) dp else width.toInt()} dp"
                 for ((name, box) in listOf("previous" to previous, "next" to next)) {
                     assertEquals("$name is 44 px wide $where", 44.0, box.width, 0.6)
@@ -154,9 +154,9 @@ class BottomBarTest {
                 Reader.waitForDeck(scenario)
                 Page.setLanguage(scenario, language)
                 Page.narrow(scenario, 320)
-                val previous = Page.box(scenario, "#androidPrevious")!!
-                val position = Page.box(scenario, "#slideCounter")!!
-                val next = Page.box(scenario, "#androidNext")!!
+                val previous = Page.shownBox(scenario, "#androidPrevious")
+                val position = Page.shownBox(scenario, "#slideCounter")
+                val next = Page.shownBox(scenario, "#androidNext")
                 assertEquals("$language: one row", previous.centreY, next.centreY, 1.0)
                 assertTrue("$language: the counter sits between the buttons", position.left >= previous.right - 0.5 && position.right <= next.left + 0.5)
                 assertEquals("$language: nothing cut off", "[]", Page.overflow(scenario))
@@ -169,8 +169,8 @@ class BottomBarTest {
     fun theBarKeepsTheRoundButtonClearAndNoButtonIsInAForcedColourTrap() {
         Reader.open(Reader.GARDEN).use { scenario ->
             Reader.waitForDeck(scenario)
-            val bar = Page.box(scenario, ".status")!!
-            val fab = Page.box(scenario, "#slidesButton")!!
+            val bar = Page.shownBox(scenario, ".status")
+            val fab = Page.shownBox(scenario, "#slidesButton")
             assertEquals("16 px above the bar", 16.0, bar.top - fab.bottom, 1.0)
             assertEquals("the bar holds one 44 px row and its padding", bar.height, 44.0 + 2 * 4.0 + 1.0, 2.0)
         }

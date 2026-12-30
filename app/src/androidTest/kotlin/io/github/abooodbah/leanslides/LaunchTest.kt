@@ -144,7 +144,7 @@ class LaunchTest {
     fun aFileThatTakesLongToArriveLeavesTheOpenButtonInReach() {
         Reader.assumeReader()
         Reader.open("${Reader.SMOKE}-slow").use { scenario ->
-            Reader.waitFor(scenario, "!document.documentElement.hasAttribute('data-opening')")
+            Reader.waitFor(scenario, "document.getElementById('readerPane') && !document.documentElement.hasAttribute('data-opening')")
             assertEquals("the file is still on its way", true, Reader.js(scenario, "document.getElementById('readerPane').hidden"))
             assertEquals("visible", Page.style(scenario, "#openButton", "visibility"))
             Reader.waitForDeck(scenario)

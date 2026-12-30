@@ -27,6 +27,18 @@ object Page {
         return Box(found.getDouble("l"), found.getDouble("t"), found.getDouble("r"), found.getDouble("b"))
     }
 
+    /** The same for an element that has to be there; says what hides it when it is not. */
+    fun shownBox(scenario: ActivityScenario<MainActivity>, selector: String): Box =
+        box(scenario, selector) ?: throw AssertionError(
+            "$selector is not on screen: " + Reader.js(
+                scenario,
+                "(function(){var e=document.querySelector(${JSONObject.quote(selector)}),d=document.documentElement;if(!e)return 'not in the page';" +
+                    "var r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width+' by '+r.height+', display '+s.display+', visibility '+s.visibility+" +
+                    "', body '+getComputedStyle(document.body).visibility+', width '+d.clientWidth+', page '+document.readyState+' '+Math.round(performance.now())+' ms, '+" +
+                    "d.cloneNode(false).outerHTML})()",
+            ),
+        )
+
     fun shown(scenario: ActivityScenario<MainActivity>, selector: String) = box(scenario, selector) != null
 
     fun width(scenario: ActivityScenario<MainActivity>): Double =

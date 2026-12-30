@@ -109,6 +109,7 @@
   var listeners = [];
 
   function deliver(data) {
+    beginControls();
     var event = { data: data };
     listeners.slice().forEach(function (listener) {
       try {
@@ -640,8 +641,6 @@
     watchSlideShape();
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addControls);
-  else addControls();
 
   // Escape closes an open sheet, and Tab goes round the sheet's controls
   // only: the page behind it is dimmed and out of reach, as for a finger.
@@ -719,8 +718,20 @@
     });
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchBack);
-  else watchBack();
+  // The app's first message can bring the slide before DOMContentLoaded. It
+  // answers reader.js, so the page's own elements are there by then, and the
+  // buttons go in before the slide is drawn, not after it.
+  var controlsBegun = false;
+
+  function beginControls() {
+    if (controlsBegun) return;
+    controlsBegun = true;
+    addControls();
+    watchBack();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", beginControls);
+  else beginControls();
 
   window.LeanSlidesAndroid = Object.freeze({
     connected: function () { return port !== null; },
