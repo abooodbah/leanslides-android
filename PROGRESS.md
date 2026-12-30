@@ -136,8 +136,20 @@ gh workflow run play-bundle.yml -f tag=v0.2.0
 The copied files are now recorded at desktop `v0.4.0` (f881f2e), where
 they are byte for byte those of 130f73f. Version code 3.
 
-The tag commit is the merge of the version pull request. Commands as for
-0.2.0 below, with `v0.3.0`.
+The tag commit is the merge of the version pull request:
+
+```sh
+git fetch origin
+git checkout origin/main
+tail -n +3 docs/releases/v0.3.0.md > /tmp/v0.3.0-notes.txt
+git tag -a v0.3.0 -F /tmp/v0.3.0-notes.txt --cleanup=whitespace
+git push origin v0.3.0
+gh release create v0.3.0 --prerelease \
+  --title "$(head -n 1 docs/releases/v0.3.0.md | sed 's/^# //')" \
+  --notes-file docs/releases/v0.3.0.md --verify-tag
+gh workflow run release.yml -f tag=v0.3.0
+gh workflow run play-bundle.yml -f tag=v0.3.0
+```
 
 - A presentation reopens on its last slide (`docs/SPEC.md`, section 9), and
   the interface is in Russian too. The core and the reader page come from a
