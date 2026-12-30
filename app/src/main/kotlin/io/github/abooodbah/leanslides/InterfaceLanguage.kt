@@ -1,7 +1,7 @@
 package io.github.abooodbah.leanslides
 
 /**
- * The interface language, as desktop LeanSlides v0.2.0 names it: the setting
+ * The interface language, as desktop LeanSlides names it: the setting
  * is "auto", "en", "zh-CN" or "ja"; English is the fallback. On Android,
  * "auto" is the language Android picks for the app from the phone's
  * languages (R.string.interface_language: values-zh-rCN covers zh-CN, zh-SG

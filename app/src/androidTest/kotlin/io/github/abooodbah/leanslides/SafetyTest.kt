@@ -46,7 +46,7 @@ class SafetyTest {
             Reader.waitForDeck(scenario)
             val deck = Reader.js(scenario, "(function(){var d=document.querySelector('#stage .slide');return 1})()")
             assertEquals(1, (deck as Number).toInt())
-            val base = HostMessages.deckUrl(1)
+            val base = HostMessages.deckUrl(1, 1)
             // The page sees the type without its charset: WebView keeps the
             // charset apart (WebResourceResponse's encoding) and decodes with it.
             assertEquals("200|application/json|nosniff|no-store", Reader.fetch(scenario, "${base}index.json"))
@@ -103,8 +103,8 @@ class SafetyTest {
             }
             Reader.waitFor(scenario, "document.getElementById('fileName').textContent === 'community-garden-plan.pptx'")
             Reader.waitForDeck(scenario)
-            assertEquals("404", Reader.fetch(scenario, "${HostMessages.deckUrl(1)}index.json").substringBefore('|'))
-            assertEquals("200", Reader.fetch(scenario, "${HostMessages.deckUrl(2)}index.json").substringBefore('|'))
+            assertEquals("404", Reader.fetch(scenario, "${HostMessages.deckUrl(1, 1)}index.json").substringBefore('|'))
+            assertEquals("200", Reader.fetch(scenario, "${HostMessages.deckUrl(2, 2)}index.json").substringBefore('|'))
             // ActivityScenario follows the activity by its intent; give the
             // launch intent back so the scenario can close it.
             scenario.onActivity { it.intent = launched }

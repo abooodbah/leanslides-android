@@ -6,9 +6,11 @@ are read only from here; nothing is changed in them.
 | Source | Tag or commit | What it gives |
 | --- | --- | --- |
 | [abooodbah/leandoc-android](https://github.com/abooodbah/leandoc-android) | `v0.4.0` (b43656a) | The Android skeleton: Gradle setup, NDK and CMake setup, the JNI pattern, the WebView host, CI, measurement and mutation scripts, store and site layout |
-| [abooodbah/leanslides](https://github.com/abooodbah/leanslides) | `v0.2.0` (e88017b) | The presentation core (`src/core/`), the reader page (`assets/`), the host contract (`docs/HOST.md`, `src/windows/DeckUrl.h`, `HostJson.h`), the tests and fixture generators, the icon |
+| [abooodbah/leanslides](https://github.com/abooodbah/leanslides) | 6ff68d1, a commit after `v0.3.1` | The presentation core (`src/core/`), the reader page (`assets/`), the host contract (`docs/HOST.md`, `src/windows/DeckUrl.h`, `HostJson.h`), the tests and fixture generators, the icon |
 
-Files are ported from the tag named above, never from a later `main`.
+Files are ported from the tag or commit named above, never from a later
+`main`. The desktop commit is to be replaced by the tag of the desktop
+release that holds it.
 
 ## From the skeleton (leandoc-android v0.4.0)
 
@@ -40,7 +42,7 @@ skeleton app.
 | `.github/workflows/release.yml`, `.github/workflows/play-bundle.yml` | same | LeanSlides file names; no empty comparison app and no phone test files in the release |
 | `.github/workflows/ci.yml` (`store-graphics`, `screenshots` jobs) | same | one screenshots job for `slides/store` branches |
 
-## From desktop LeanSlides (v0.2.0)
+## From desktop LeanSlides
 
 | File here | File there | Changes |
 | --- | --- | --- |
@@ -49,7 +51,7 @@ skeleton app.
 
 | `app/src/main/cpp/core/*` | `src/core/*` (not its `CMakeLists.txt`) | none |
 | `app/src/main/cpp/third_party/miniz/*`, `pugixml/*` | `third_party/miniz/*`, `third_party/pugixml/*` | none, except each `README.md`, which names the `leanslides` library this app builds and is not replaced by `scripts/update-core.sh` |
-| `native-tests/desktop/*` | `tests/core/CoreTests.cpp`, `ModelTests.cpp`, `TestZip.cpp`, `TestZip.h` | none |
+| `native-tests/desktop/*` | `tests/core/CoreTests.cpp`, `ModelTests.cpp`, `PlacesTests.cpp`, `TestZip.cpp`, `TestZip.h` | none |
 | `fixtures/desktop/tests/hosts/fixtures/*` | `tests/hosts/fixtures/*` | none |
 | `fixtures/desktop/docs/images/screenshot-source/*` | `docs/images/screenshot-source/community-garden-plan.pptx`, `make-demo-deck.py` | none |
 | `app/src/main/assets/reader/*` | `assets/*` (the reader page, `presets.json`, fonts, icon) | none |
@@ -97,9 +99,7 @@ The address rules (`ReaderAssets.assetPath`, the content types, 404 for
 everything else, the `nosniff` and `no-store` headers) follow
 `src/windows/App.cpp` at the tag.
 
-## Not at the tag
+## Not copied
 
 `docs/HOST.md` names `macos/src/LSSchemeHandler.mm` as a second host on the
-same contract. That file is not in `v0.2.0`; it was added on the desktop's
-`main` later. It was read there as a reference only. Nothing is copied from
-it.
+same contract. It was read there as a reference only. Nothing is copied from it.

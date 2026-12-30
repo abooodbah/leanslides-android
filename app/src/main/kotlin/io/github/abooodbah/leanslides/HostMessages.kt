@@ -8,9 +8,6 @@ import org.json.JSONObject
  * passed through as its own bytes, never parsed and written again.
  */
 object HostMessages {
-    /** The phone has one deck at a time; the desktop's tab number is always this. */
-    const val TAB = 1
-
     // The app's own failure codes. The reader does not know them and would say
     // "not a presentation"; android-host.js shows the report's errorMessage.
     const val CODE_TOO_LARGE = "android-too-large"
@@ -33,14 +30,18 @@ object HostMessages {
 
     fun presenting(on: Boolean): String = "{\"type\":\"presenting\",\"on\":$on}"
 
-    fun deckUrl(generation: Int): String = "${ReaderAssets.DECK_PREFIX}$TAB/$generation/"
+    // The phone has one presentation at a time and no tabs, but the reader keeps
+    // the slide and zoom of each tab number it has seen. So every file opened
+    // is a new tab to it, and a file that is read again keeps its number.
 
-    fun document(generation: Int, fileName: String, index: String): String =
-        "{\"type\":\"document\",\"tab\":$TAB,\"generation\":$generation,\"fileName\":${q(fileName)}," +
-            "\"displayPath\":\"\",\"deckUrl\":${q(deckUrl(generation))},\"index\":$index}"
+    fun deckUrl(tab: Int, generation: Int): String = "${ReaderAssets.DECK_PREFIX}$tab/$generation/"
 
-    fun fallback(generation: Int, fileName: String, report: String): String =
-        "{\"type\":\"fallback\",\"tab\":$TAB,\"generation\":$generation,\"fileName\":${q(fileName)}," +
+    fun document(tab: Int, generation: Int, fileName: String, index: String): String =
+        "{\"type\":\"document\",\"tab\":$tab,\"generation\":$generation,\"fileName\":${q(fileName)}," +
+            "\"displayPath\":\"\",\"deckUrl\":${q(deckUrl(tab, generation))},\"index\":$index}"
+
+    fun fallback(tab: Int, generation: Int, fileName: String, report: String): String =
+        "{\"type\":\"fallback\",\"tab\":$tab,\"generation\":$generation,\"fileName\":${q(fileName)}," +
             "\"displayPath\":\"\",\"report\":$report}"
 
     /** A failure report in the core's shape (core::FailureJson) for the app's own refusals. */

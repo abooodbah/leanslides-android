@@ -5,7 +5,12 @@
 (function () {
   "use strict";
 
+  // WebView2 on Windows; the "leanslides" message handler of WKWebView on
+  // macOS, which only sends (the macOS host answers through the
+  // "leanslides-message" event below).
   var bridge = window.chrome && window.chrome.webview;
+  var webKitBridge = window.webkit && window.webkit.messageHandlers &&
+    window.webkit.messageHandlers.leanslides;
   var Geometry = window.LeanSlidesGeometry;
   var Render = window.LeanSlidesRender;
   var Strings = window.LeanSlidesStrings;
@@ -14,6 +19,7 @@
   function byId(id) { return document.getElementById(id); }
   var elements = {
     chrome: byId("chrome"),
+    clearPlaces: byId("clearPlaces"),
     clearRecent: byId("clearRecent"),
     editorButton: byId("editorButton"),
     fileMeta: byId("fileMeta"),
@@ -70,7 +76,7 @@
   var SEARCH_PAUSE_MS = 120;
   var THEMES = ["system", "light", "dark", "dim", "dusk"];
 
-  var LANGUAGES = ["auto", "en", "zh-CN", "ja"];
+  var LANGUAGES = ["auto", "en", "zh-CN", "ja", "ru"];
   var language = resolveLanguage("auto");
   var host = { platform: "", version: "", editorKind: "", editorLabel: "", tabs: false };
   var isMac = /Mac/.test(navigator.platform || "");
@@ -84,6 +90,9 @@
     .then(function (value) { presets = value; }, function () { presets = null; });
 
   var current = null;
+  // Where each tab was, by tab id: the host has one reader for all its tabs
+  // and sends a tab's whole document again each time it is selected.
+  var views = new Map();
   var queue = [];
   var active = 0;
   var shapeFailures = 0;
@@ -102,6 +111,7 @@
   var collapsedNotices = new Set();
   var thumbObserver = null;
   var thumbReleaser = null;
+  var stripAtTop = false;
 
   // ------------------------------------------------------------- helpers
 
@@ -112,6 +122,7 @@
   function post(message) {
     try {
       if (bridge) bridge.postMessage(JSON.stringify(message));
+      else if (webKitBridge) webKitBridge.postMessage(JSON.stringify(message));
     } catch (_error) {
       // A host that has gone away cannot be told anything.
     }
@@ -155,7 +166,9 @@
   function applyStrings() {
     root.lang = language;
     document.querySelectorAll("[data-i18n]").forEach(function (node) {
-      node.textContent = t(node.dataset.i18n);
+      // "Same as Windows" names macOS on a Mac.
+      var key = node.dataset.i18n === "language.auto" && isMac ? "language.autoMac" : node.dataset.i18n;
+      node.textContent = t(key);
     });
     document.querySelectorAll("[data-i18n-label]").forEach(function (node) {
       node.setAttribute("aria-label", t(node.dataset.i18nLabel));
@@ -259,11 +272,13 @@
 
   // "auto" follows the browser's first language, which WebView2 takes from
   // Windows. Chinese in Traditional script stays English: only Simplified
-  // Chinese is translated.
+  // Chinese is translated. Ukrainian, Belarusian and the other languages
+  // written in Cyrillic stay English: only Russian is translated.
   function resolveLanguage(setting) {
     if (setting !== "auto" && LANGUAGES.indexOf(setting) > 0) return setting;
     var wanted = String((navigator.languages && navigator.languages[0]) || navigator.language || "en").toLowerCase();
     if (/^ja\b/.test(wanted)) return "ja";
+    if (/^ru\b/.test(wanted)) return "ru";
     if (/^zh\b/.test(wanted) && !/^zh-(tw|hk|mo|hant)\b/.test(wanted)) return "zh-CN";
     return "en";
   }
@@ -277,6 +292,12 @@
   }
 
   function openInEditor() {
+    // The macOS host reports "none" when neither PowerPoint nor Keynote is
+    // installed; the reader says so in the interface language.
+    if (host.editorKind === "none") {
+      showStatus(t("editor.missing"), "warning");
+      return;
+    }
     var tab = current ? current.tab : activeTabId;
     post({ type: "openInEditor", tab: tab === undefined ? null : tab });
   }
@@ -454,6 +475,11 @@
         var slide = Render.drawSlide(model, drawContext(deck));
         slide.setAttribute("data-rendered-slide", String(number));
         placeOnStage(slide, slideSize(deck, model));
+        if (deck.scroll) {
+          elements.stage.scrollLeft = deck.scroll.left;
+          elements.stage.scrollTop = deck.scroll.top;
+          deck.scroll = null;
+        }
         post({ type: "rendered", tab: deck.tab, generation: deck.generation, slide: number,
                ms: Math.round(now() - started) });
       }
@@ -548,6 +574,7 @@
   // visible part of the strip and dropped when it is far away again, so a
   // long deck keeps only a few drawn thumbnails.
   function buildThumbs(deck) {
+    stripAtTop = !elements.thumbList.childElementCount;
     if (thumbObserver) thumbObserver.disconnect();
     if (thumbReleaser) thumbReleaser.disconnect();
     var size = slideSize(deck, null);
@@ -636,7 +663,11 @@
     if (item) {
       item.setAttribute("aria-current", "true");
       item.firstElementChild.tabIndex = 0;
-      item.scrollIntoView({ block: "nearest" });
+      // A strip that has just been filled for the first time is at its top.
+      // Scrolling to slide 1 would only make the browser lay out the page
+      // once more before the slide is drawn.
+      if (!stripAtTop || current.slide > 0) item.scrollIntoView({ block: "nearest" });
+      stripAtTop = false;
     }
   }
 
@@ -1023,7 +1054,17 @@
     return [t("state.notPresentationTitle"), t("state.notPresentationMessage")];
   }
 
+  // Called before the deck on screen is replaced or taken away.
+  function rememberView() {
+    if (!current || current.slide < 0) return;
+    // Until the deck's first slide is drawn, the stage's scroll is not its own.
+    var scroll = current.scroll || { left: elements.stage.scrollLeft, top: elements.stage.scrollTop };
+    views.set(idKey(current.tab), { slide: current.slide, zoomMode: zoomMode, zoomFactor: zoomFactor,
+      scroll: { left: scroll.left, top: scroll.top } });
+  }
+
   function leaveDeck() {
+    rememberView();
     stopPresenting();
     current = null;
     queue.forEach(function (job) { job.reject(stale()); });
@@ -1055,7 +1096,14 @@
 
   function receiveDocument(message) {
     var index = message.index && typeof message.index === "object" ? message.index : {};
-    var previous = current;
+    rememberView();
+    // The tab's own place, also when its file is read again; a new tab starts
+    // on the slide the host remembers for the deck or on the first, fitted.
+    var place = Number.isInteger(message.place) && message.place > 0 ? message.place : 0;
+    var view = views.get(idKey(message.tab)) ||
+      { slide: place, zoomMode: "fit", zoomFactor: 1, scroll: { left: 0, top: 0 } };
+    zoomMode = view.zoomMode;
+    zoomFactor = view.zoomFactor;
     current = {
       tab: message.tab,
       generation: message.generation,
@@ -1065,11 +1113,17 @@
       index: index,
       count: Number(index.slideCount) || 0,
       slide: -1,
+      scroll: view.scroll,
       models: new Map(),
       details: null,
       detailText: null,
       unknownPresets: {}
     };
+    // The host sends the slide a deck opens on with the deck itself.
+    var first = message.first;
+    if (first && typeof first === "object" && Number.isInteger(first.slide) && first.model) {
+      current.models.set(first.slide, Promise.resolve(first.model));
+    }
     queue = queue.filter(function (job) {
       if (job.deck === current) return true;
       job.reject(stale());
@@ -1100,9 +1154,7 @@
       return;
     }
     buildThumbs(current);
-    // The same tab read again (the file changed on disk) keeps its place.
-    var keep = previous && sameId(previous.tab, current.tab) && previous.slide >= 0 ? previous.slide : 0;
-    showSlide(Math.min(keep, current.count - 1));
+    showSlide(Math.min(view.slide, current.count - 1));
   }
 
   // ---------------------------------------------------------------- tabs
@@ -1218,6 +1270,7 @@
       case "document": receiveDocument(data); break;
       case "fallback": receiveFallback(data); break;
       case "empty": receiveEmpty(data); break;
+      case "placesCleared": showStatus(t("places.cleared"), "info"); break;
       case "status": showStatus(String(data.message || ""), data.tone); break;
       case "presenting":
         // The host ended the show (or could not start it).
@@ -1246,6 +1299,11 @@
   }
 
   function tabsAvailable() { return host.tabs; }
+  // The macOS host shows decks as system window tabs: macOS owns their keys
+  // (Window menu), so the reader lists them and never handles them.
+  function systemTabs() { return !host.tabs && host.platform === "macos"; }
+  function macOnly() { return isMac; }
+  function never() { return false; }
   function enoughTabs() { return tabs.length > 1; }
 
   // Slide keys act on the page, the stage and the thumbnails, never in a
@@ -1310,6 +1368,11 @@
     { group: "group.slides", keys: "F5", label: "shortcut.presentStart", present: true,
       match: function (event) { return event.key === "F5" && !event.shiftKey && !modifier(event) && !event.altKey; },
       run: function () { startPresenting(false); } },
+    { group: "group.slides", keys: "Cmd+Return", label: "shortcut.presentStart", present: true, available: macOnly,
+      match: function (event) {
+        return isMac && event.key === "Enter" && event.metaKey && !event.shiftKey && !event.altKey && !event.ctrlKey;
+      },
+      run: function () { startPresenting(false); } },
     { group: "group.slides", keys: "Shift+F5", label: "shortcut.presentHere", present: true,
       match: function (event) { return event.key === "F5" && event.shiftKey && !modifier(event) && !event.altKey; },
       run: function () { startPresenting(true); } },
@@ -1327,6 +1390,9 @@
       match: slideKey(["Home"]), run: function () { goEnd(-1); } },
     { group: "group.slides", keys: "End", label: "shortcut.lastSlide",
       match: slideKey(["End"]), run: function () { goEnd(1); } },
+    { group: "group.tabs", keys: "Control+Tab", label: "shortcut.nextTab", available: systemTabs, match: never },
+    { group: "group.tabs", keys: "Control+Shift+Tab", label: "shortcut.previousTab", available: systemTabs, match: never },
+    { group: "group.tabs", keys: "Cmd+W", label: "shortcut.closeTab", available: systemTabs, match: never },
     { group: "group.tabs", keys: "Ctrl+Tab", label: "shortcut.nextTab", available: tabsAvailable,
       match: function (event) { return event.ctrlKey && !event.shiftKey && event.key === "Tab" && enoughTabs(); },
       run: function () { cycleTab(1); } },
@@ -1581,6 +1647,8 @@
     else closeSettings(true);
   });
   elements.settingsClose.addEventListener("click", function () { closeSettings(true); });
+  // The host answers with "placesCleared" once they are gone.
+  elements.clearPlaces.addEventListener("click", function () { post({ type: "clearPlaces" }); });
   elements.settingsPanel.addEventListener("change", function (event) {
     if (event.target.name === "settings-theme") {
       applyTheme(event.target.value);
@@ -1612,8 +1680,9 @@
     systemTheme.addEventListener("change", function () { applyTheme(currentTheme); });
   }
 
-  // Hosts deliver messages through the WebView2 bridge; tests may also use
-  // a "leanslides-message" event or LeanSlidesHost.receive(message).
+  // Hosts deliver messages through the WebView2 bridge (Windows) or a
+  // "leanslides-message" event (macOS); tests may use either, or
+  // LeanSlidesHost.receive(message).
   if (bridge && bridge.addEventListener) {
     bridge.addEventListener("message", function (event) { receive(event.data); });
   }

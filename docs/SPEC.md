@@ -1,7 +1,7 @@
 # LeanSlides for Android: what it does on a phone
 
 LeanSlides for Android is a read-only viewer for PowerPoint files. It is the
-Android version of desktop LeanSlides 0.2.0 and works like the other Android
+Android version of desktop LeanSlides 0.3.1 and works like the other Android
 Lean apps (LeanMark, LeanDoc, LeanRows). These are the decisions made before
 the code. A change to one of them changes this file first.
 
@@ -45,8 +45,10 @@ The app answers the same addresses as the desktop's Windows host
 - The page and its files come from `https://app.leanslides.invalid/`, answered
   in `shouldInterceptRequest`. Nothing comes from disk or the network.
 - `/deck/<tab>/<generation>/index.json`, `details.json`, `slide/<n>.json`
-  and `media?id=<id>`. The tab is always 1 (one deck at a time). The
-  generation grows with every file opened. An address for an older
+  and `media?id=<id>`. One deck is open at a time. The
+  generation grows with every file opened. The tab is the generation the file
+  was first opened with, and stays when the same file is read again, because
+  the reader keeps the slide and zoom of each tab number it has seen. An address for an older
   generation, a slide past the end, or a picture no built slide names gets
   404, as on the desktop. Every other request, local or remote, is refused.
 - Pictures only as PNG, JPEG, GIF or BMP, after the core has checked their
@@ -107,7 +109,7 @@ gets an empty list).
 
 - English, Simplified Chinese (`values-zh-rCN`; `zh-SG` and `zh-Hans` fall
   back to it) and Japanese (`values-ja`). Every Chinese and Japanese string
-  is taken from desktop LeanSlides v0.2.0 (`assets/i18n.js`). Strings only the
+  is taken from desktop LeanSlides (`assets/i18n.js`). Strings only the
   Android app has stay in English and are listed in each pull request.
 - "System" follows the language Android picks for the app, not the page's
   first browser language, so the app's own strings and the page agree (a
@@ -141,7 +143,7 @@ gets an empty list).
 ## 8. Proof
 
 - The core built for Android writes byte-identical index, details and slide
-  JSON to the desktop core at v0.2.0 for every committed fixture. CI runs it
+  JSON to the desktop core it was copied from for every committed fixture. CI runs it
   on the x86_64 emulator; arm64 needs a real phone (the core is compiled with
   `-ffp-contract=off` so arm64 does not fuse multiply and add where x86_64
   does not).

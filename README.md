@@ -5,7 +5,7 @@ A small, read-only viewer for PowerPoint files on Android: `.pptx`, `.ppsx`,
 never run. It works offline and has no network permission.
 
 It is the Android version of desktop
-[LeanSlides](https://github.com/abooodbah/leanslides) 0.2.0 and draws slides
+[LeanSlides](https://github.com/abooodbah/leanslides) 0.3.1 and draws slides
 with the same reader page and the same C++ core. It is not released yet; see
 `PROGRESS.md` for where the work stands.
 

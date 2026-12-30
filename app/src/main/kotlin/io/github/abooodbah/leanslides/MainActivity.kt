@@ -73,13 +73,13 @@ class MainActivity : Activity() {
     private sealed interface Shown {
         data object Empty : Shown
 
-        class Presentation(val name: String, val generation: Int, val deck: Deck, val index: String) : Shown
+        class Presentation(val name: String, val tab: Int, val generation: Int, val deck: Deck, val index: String) : Shown
 
         /**
          * [report] gives the core's report, which the page translates, or the
          * app's own, written in the interface language each time it is sent.
          */
-        class Fallback(val name: String, val generation: Int, val report: (Resources) -> String) : Shown
+        class Fallback(val name: String, val tab: Int, val generation: Int, val report: (Resources) -> String) : Shown
     }
 
     private lateinit var root: FrameLayout
@@ -94,6 +94,7 @@ class MainActivity : Activity() {
 
     @Volatile private var shown: Shown = Shown.Empty
     private var generation = 0
+    private var tab = 0
     private var loads = 0
     private var loading = false
     private var awaitingFirstRender = true
@@ -137,7 +138,7 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        uriFrom(intent)?.let(::open)
+        uriFrom(intent)?.let { open(it) }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -186,15 +187,18 @@ class MainActivity : Activity() {
         else -> null
     }
 
-    private fun open(uri: Uri) {
+    /** Shows the file at [uri]; [again] when it is the one on screen, read once more. */
+    private fun open(uri: Uri, again: Boolean = false) {
         source = uri
         val load = ++loads
         val next = ++generation
+        if (!again) tab = next
+        val tab = tab
         loading = true
         // Reading starts before the page does: making the WebView keeps this
         // thread busy for longer than reading most files takes.
         worker.execute {
-            val result = load(uri, next)
+            val result = load(uri, tab, next)
             main.post {
                 if (load != loads || isDestroyed) {
                     (result as? Shown.Presentation)?.deck?.close()
@@ -213,7 +217,7 @@ class MainActivity : Activity() {
         if (!startReader()) loads++
     }
 
-    private fun load(uri: Uri, generation: Int): Shown {
+    private fun load(uri: Uri, tab: Int, generation: Int): Shown {
         val name = displayName(uri)
         val bytes = try {
             // Only content URIs carry a grant from the sending app. Paths and
@@ -224,27 +228,27 @@ class MainActivity : Activity() {
             input.use { PresentationReader.readLimited(it, PresentationReader.MAX_BYTES, size) }
         } catch (error: PresentationReader.TooLargeException) {
             val size = queryLong(uri, OpenableColumns.SIZE) ?: 0
-            return failed(name, generation, HostMessages.CODE_TOO_LARGE, R.string.too_large, size)
+            return failed(name, tab, generation, HostMessages.CODE_TOO_LARGE, R.string.too_large, size)
         } catch (error: OutOfMemoryError) {
-            return failed(name, generation, HostMessages.CODE_OUT_OF_MEMORY, R.string.out_of_memory, 0)
+            return failed(name, tab, generation, HostMessages.CODE_OUT_OF_MEMORY, R.string.out_of_memory, 0)
         } catch (error: Exception) {
             // FileNotFoundException, SecurityException and other provider failures.
-            return failed(name, generation, HostMessages.CODE_READ_FAILED, R.string.cannot_read, 0)
+            return failed(name, tab, generation, HostMessages.CODE_READ_FAILED, R.string.cannot_read, 0)
         }
         val started = SystemClock.uptimeMillis()
         val opened = try {
             Deck.open(bytes)
         } catch (error: OutOfMemoryError) {
             null
-        } ?: return failed(name, generation, HostMessages.CODE_OUT_OF_MEMORY, R.string.out_of_memory, bytes.size.toLong())
+        } ?: return failed(name, tab, generation, HostMessages.CODE_OUT_OF_MEMORY, R.string.out_of_memory, bytes.size.toLong())
         Log.i(TIMING, "core opened ${bytes.size} bytes in ${SystemClock.uptimeMillis() - started} ms")
         val report = String(opened.report, Charsets.UTF_8)
         val deck = opened.deck
-        return if (deck != null) Shown.Presentation(name, generation, deck, report) else Shown.Fallback(name, generation) { report }
+        return if (deck != null) Shown.Presentation(name, tab, generation, deck, report) else Shown.Fallback(name, tab, generation) { report }
     }
 
-    private fun failed(name: String, generation: Int, code: String, message: Int, sourceBytes: Long): Shown =
-        Shown.Fallback(name, generation) { strings ->
+    private fun failed(name: String, tab: Int, generation: Int, code: String, message: Int, sourceBytes: Long): Shown =
+        Shown.Fallback(name, tab, generation) { strings ->
             HostMessages.failureReport(code, strings.getString(message), sourceBytes)
         }
 
@@ -418,7 +422,7 @@ class MainActivity : Activity() {
         deckRequests += url
         val current = shown as? Shown.Presentation ?: return refuse(url)
         val served = try {
-            current.deck.serve(url, HostMessages.TAB, current.generation)
+            current.deck.serve(url, current.tab, current.generation)
         } catch (closed: IllegalStateException) {
             null // Replaced by a newer presentation while this was asked.
         } catch (error: OutOfMemoryError) {
@@ -477,7 +481,7 @@ class MainActivity : Activity() {
                 sendCurrentView()
             }
             ReaderCommand.Open -> pickPresentation()
-            ReaderCommand.Reload -> source?.let(::open)
+            ReaderCommand.Reload -> source?.let { open(it, again = true) }
             ReaderCommand.OpenInEditor -> openInAnotherApp()
             is ReaderCommand.SetTheme -> {
                 theme = command.theme
@@ -517,10 +521,10 @@ class MainActivity : Activity() {
             }
             is Shown.Presentation -> {
                 phase("presentation sent")
-                send(HostMessages.document(current.generation, current.name, current.index))
+                send(HostMessages.document(current.tab, current.generation, current.name, current.index))
             }
             is Shown.Fallback -> {
-                send(HostMessages.fallback(current.generation, current.name, current.report(strings)))
+                send(HostMessages.fallback(current.tab, current.generation, current.name, current.report(strings)))
                 if (awaitingFirstRender) reportDrawn()
             }
         }

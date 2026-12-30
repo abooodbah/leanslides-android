@@ -173,6 +173,33 @@ class LaunchTest {
     }
 
     @Test
+    fun aSecondFileStartsOnItsOwnSlideAndAFileReadAgainKeepsItsSlide() {
+        Reader.assumeReader()
+        Reader.open(Reader.SMOKE).use { scenario ->
+            Reader.waitForDeck(scenario)
+            Reader.js(scenario, "document.getElementById('androidNext').click()")
+            Reader.waitFor(scenario, "document.getElementById('slideCounter').textContent === 'Slide 2 of 3'")
+            Reader.js(scenario, "window.chrome.webview.postMessage(JSON.stringify({type:'reload'}))")
+            val deadline = android.os.SystemClock.uptimeMillis() + 10_000
+            while (Reader.activity(scenario).deckRequests.none { "/deck/1/2/" in it } && android.os.SystemClock.uptimeMillis() < deadline) {
+                android.os.SystemClock.sleep(100)
+            }
+            assertTrue("read again", Reader.activity(scenario).deckRequests.any { "/deck/1/2/" in it })
+            Reader.waitForDeck(scenario)
+            assertEquals("Slide 2 of 3", Reader.text(scenario, "#slideCounter"))
+            val intent = Reader.viewIntent(FixtureProvider.uri(Reader.GARDEN))
+            var launched: Intent? = null
+            scenario.onActivity {
+                launched = it.intent
+                instrumentation.callActivityOnNewIntent(it, intent)
+            }
+            Reader.waitFor(scenario, "document.getElementById('fileName').textContent === 'community-garden-plan.pptx'")
+            assertEquals("Slide 1 of 5", Reader.text(scenario, "#slideCounter"))
+            scenario.onActivity { it.intent = launched }
+        }
+    }
+
+    @Test
     fun aFileSentToARunningEmptyAppReplacesTheEmptyScreen() {
         Reader.assumeReader()
         launch().use { scenario ->

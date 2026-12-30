@@ -1,7 +1,7 @@
 package io.github.abooodbah.leanslides
 
 /**
- * The reader's surface colour for each theme (reader.css at v0.2.0: the
+ * The reader's surface colour for each theme (reader.css: the
  * --surface of :root, [data-theme="dark"], "dim" and "dusk"), so the system
  * bars meet the page without a seam.
  */
