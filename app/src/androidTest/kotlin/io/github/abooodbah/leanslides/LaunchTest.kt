@@ -124,6 +124,55 @@ class LaunchTest {
     }
 
     @Test
+    fun aFileIsDrawnWithoutTheEmptyScreenBeforeIt() {
+        Reader.assumeReader()
+        Reader.open(Reader.SMOKE).use { scenario ->
+            Reader.waitForDeck(scenario)
+            // The page was told a file was coming, and is visible again.
+            assertEquals(true, Reader.js(scenario, "location.search.indexOf('opening=1') > 0"))
+            assertEquals("visible", Page.style(scenario, "#stage", "visibility"))
+            assertEquals(false, Reader.js(scenario, "document.documentElement.hasAttribute('data-opening')"))
+        }
+        launch().use { scenario ->
+            Reader.waitFor(scenario, "document.documentElement.dataset.platform === 'android'")
+            assertEquals(false, Reader.js(scenario, "location.search.indexOf('opening') > 0"))
+            assertEquals("visible", Page.style(scenario, "#statePane", "visibility"))
+        }
+    }
+
+    @Test
+    fun aFileThatTakesLongToArriveLeavesTheOpenButtonInReach() {
+        Reader.assumeReader()
+        Reader.open("${Reader.SMOKE}-slow").use { scenario ->
+            Reader.waitFor(scenario, "!document.documentElement.hasAttribute('data-opening')")
+            assertEquals("the file is still on its way", true, Reader.js(scenario, "document.getElementById('readerPane').hidden"))
+            assertEquals("visible", Page.style(scenario, "#openButton", "visibility"))
+            Reader.waitForDeck(scenario)
+            assertEquals("smoke.pptx", Reader.text(scenario, "#fileName"))
+        }
+    }
+
+    @Test
+    fun theAppAndThePageStillHearEachOtherAfterASecondPort() {
+        Reader.assumeReader()
+        Reader.open(Reader.SMOKE).use { scenario ->
+            Reader.waitForDeck(scenario)
+            scenario.onActivity { it.connect(it.webViewForTest!!) }
+            Reader.waitFor(scenario, "document.documentElement.dataset.renderState === 'ready'")
+            // The app refuses this link and says so on the page: one message
+            // each way, on the new port.
+            val deadline = android.os.SystemClock.uptimeMillis() + 10_000
+            while (Reader.js(scenario, "document.getElementById('statusToast').hidden") == true &&
+                android.os.SystemClock.uptimeMillis() < deadline
+            ) {
+                Reader.js(scenario, "window.chrome.webview.postMessage(JSON.stringify({type:'link',href:'javascript:alert(1)'}))")
+                android.os.SystemClock.sleep(200)
+            }
+            assertTrue(Reader.text(scenario, "#statusToast").orEmpty().contains("web and email links only"))
+        }
+    }
+
+    @Test
     fun aFileSentToARunningEmptyAppReplacesTheEmptyScreen() {
         Reader.assumeReader()
         launch().use { scenario ->

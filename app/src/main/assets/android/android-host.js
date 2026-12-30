@@ -21,7 +21,8 @@
   "use strict";
 
   var LANGUAGES = ["en", "zh-CN", "ja"];
-  var wanted = new URLSearchParams(window.location.search).get("lang");
+  var parameters = new URLSearchParams(window.location.search);
+  var wanted = parameters.get("lang");
   if (LANGUAGES.indexOf(wanted) >= 0) {
     try {
       Object.defineProperty(navigator, "language", { get: function () { return wanted; } });
@@ -70,8 +71,31 @@
     // Without the setter the page shows the desktop's words.
   }
 
+  // With a file on its way the page draws nothing until the file is there,
+  // or until OPENING_MS have passed. Drawing the empty screen first made
+  // every start draw the page twice, and the second picture, the slide, had
+  // to wait for the first.
+  var OPENING_MS = 700;
+
+  function endOpening() {
+    if (document.documentElement.hasAttribute("data-opening")) document.documentElement.removeAttribute("data-opening");
+  }
+
+  if (parameters.get("opening") === "1") {
+    document.documentElement.setAttribute("data-opening", "");
+    window.setTimeout(endOpening, OPENING_MS);
+    var opening = new MutationObserver(function () {
+      if (/^(ready|failed|fallback)$/.test(document.documentElement.dataset.renderState || "")) {
+        opening.disconnect();
+        endOpening();
+      }
+    });
+    opening.observe(document.documentElement, { attributes: true, attributeFilter: ["data-render-state"] });
+  }
+
   var port = null;
   var waiting = [];
+  var posted = [];
   var listeners = [];
 
   function deliver(data) {
@@ -87,18 +111,30 @@
   }
 
   window.addEventListener("message", function (event) {
-    if (port || event.data !== "leanslides-port" || !event.ports || !event.ports[0]) return;
+    if (event.data !== "leanslides-port" || !event.ports || !event.ports[0]) return;
+    // The app sends another port only when it has heard nothing on the last
+    // one, so what was posted there is posted again.
     port = event.ports[0];
-    port.onmessage = function (message) { deliver(message.data); };
-    waiting.splice(0).forEach(function (text) { port.postMessage(text); });
+    port.onmessage = function (message) {
+      posted = null;
+      deliver(message.data);
+    };
+    if (posted) posted = posted.concat(waiting.splice(0));
+    (posted || waiting.splice(0)).forEach(function (text) { port.postMessage(text); });
   });
+  // Asks for the port now, not when the whole page has loaded.
+  fetch("/android-connect").catch(function () {});
 
   window.chrome = window.chrome || {};
   window.chrome.webview = Object.freeze({
     postMessage: function (text) {
       var value = String(text);
-      if (port) port.postMessage(value);
-      else waiting.push(value);
+      if (!port) {
+        waiting.push(value);
+        return;
+      }
+      if (posted) posted.push(value);
+      port.postMessage(value);
     },
     addEventListener: function (type, listener) {
       if (type === "message" && typeof listener === "function") listeners.push(listener);

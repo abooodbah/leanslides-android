@@ -7,6 +7,7 @@ import android.database.MatrixCursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
 import android.provider.OpenableColumns;
 import java.io.ByteArrayOutputStream;
 import java.io.FileNotFoundException;
@@ -21,7 +22,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * seeking or on a file path. The path is the fixture path, for example
  * desktop/tests/hosts/fixtures/smoke.pptx. Names ending in "-nosize" report
  * no size; "huge.pptx" streams 65 MiB of zeros, as a broken download would.
- * Names ending in "-cut" serve the first half of the file, as a download cut
+ * Names ending in "-slow" wait SLOW_MS before the first byte, as a file that
+ * is still in the cloud does. Names ending in "-cut" serve the first half of the file, as a download cut
  * short does.
  *
  * <p>Written in Java on purpose: Android runs this provider in the test
@@ -33,6 +35,9 @@ public final class FixtureProvider extends ContentProvider {
 
     /** One MiB past the app's 64 MiB limit. */
     public static final long HUGE_BYTES = 65L * 1024 * 1024;
+
+    /** How long a "-slow" file keeps its reader waiting. */
+    public static final long SLOW_MS = 4000;
 
     private static final ConcurrentHashMap<String, Long> WRITTEN = new ConcurrentHashMap<>();
 
@@ -77,7 +82,7 @@ public final class FixtureProvider extends ContentProvider {
         Object[] row = new Object[columns.length];
         for (int i = 0; i < columns.length; i++) {
             if (OpenableColumns.DISPLAY_NAME.equals(columns[i])) {
-                row[i] = path.substring(path.lastIndexOf('/') + 1).replace("-nosize", "").replace("-cut", "");
+                row[i] = path.substring(path.lastIndexOf('/') + 1).replace("-nosize", "").replace("-cut", "").replace("-slow", "");
             } else if (OpenableColumns.SIZE.equals(columns[i])) {
                 try {
                     row[i] = path.contains("-nosize") ? null : sizeOf(path);
@@ -107,6 +112,7 @@ public final class FixtureProvider extends ContentProvider {
         new Thread(() -> {
             long[] total = {0};
             try (OutputStream out = new ParcelFileDescriptor.AutoCloseOutputStream(write)) {
+                if (path.endsWith("-slow")) SystemClock.sleep(SLOW_MS);
                 write(path, (chunk, length) -> {
                     out.write(chunk, 0, length);
                     total[0] += length;
@@ -136,7 +142,7 @@ public final class FixtureProvider extends ContentProvider {
     }
 
     private long sizeOf(String path) throws IOException {
-        String clean = path.replace("-nosize", "");
+        String clean = path.replace("-nosize", "").replace("-slow", "");
         if (isHuge(clean)) return HUGE_BYTES;
         // Assets may be compressed in the APK, so count instead of asking.
         long[] total = {0};
@@ -145,7 +151,7 @@ public final class FixtureProvider extends ContentProvider {
     }
 
     private void write(String path, Sink out) throws IOException {
-        String clean = path.replace("-nosize", "");
+        String clean = path.replace("-nosize", "").replace("-slow", "");
         if (clean.endsWith("-cut")) {
             ByteArrayOutputStream whole = new ByteArrayOutputStream();
             write(clean.substring(0, clean.length() - "-cut".length()), (chunk, length) -> whole.write(chunk, 0, length));

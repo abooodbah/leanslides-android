@@ -14,6 +14,12 @@
   --icon-previous-page: url("/android-previous-page.svg");
 }
 
+/* A file is being opened: nothing is drawn until it is there
+   (android-host.js, OPENING_MS). */
+:root[data-opening] body {
+  visibility: hidden;
+}
+
 .android-sheet,
 .android-scrim,
 .android-fab,

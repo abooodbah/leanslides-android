@@ -89,7 +89,6 @@ class MainActivity : Activity() {
 
     private var webView: WebView? = null
     private var port: WebMessagePort? = null
-    private var portPosted = false
     private var readerReady = false
     private var source: Uri? = null
 
@@ -192,7 +191,8 @@ class MainActivity : Activity() {
         val load = ++loads
         val next = ++generation
         loading = true
-        if (!startReader()) return
+        // Reading starts before the page does: making the WebView keeps this
+        // thread busy for longer than reading most files takes.
         worker.execute {
             val result = load(uri, next)
             main.post {
@@ -209,6 +209,8 @@ class MainActivity : Activity() {
                 if (previous is Shown.Presentation && previous !== result) previous.deck.close()
             }
         }
+        // Without a page there is nothing to show the file in.
+        if (!startReader()) loads++
     }
 
     private fun load(uri: Uri, generation: Int): Shown {
@@ -349,11 +351,10 @@ class MainActivity : Activity() {
         root.removeAllViews()
         root.addView(view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         webView = view
-        portPosted = false
         readerReady = false
         // The page is told the phone's language; a language chosen in the
         // settings comes in the host message, so "System" stays the phone's.
-        view.loadUrl(ReaderAssets.pageUrl(systemLanguage()))
+        view.loadUrl(ReaderAssets.pageUrl(systemLanguage(), opening = loading || shown != Shown.Empty))
     }
 
     private inner class ReaderClient : WebViewClient() {
@@ -362,6 +363,12 @@ class MainActivity : Activity() {
             val url = request.url.toString()
             if (request.method != "GET") return refuse(url)
             if (ReaderAssets.isDeckUrl(url)) return serveDeck(url)
+            if (url == ReaderAssets.CONNECT_URL) {
+                // The page asks for its port while it is still loading, so
+                // the presentation can be in the first picture it draws.
+                main.post { if (view === webView && !readerReady) connect(view) }
+                return answer("text/plain; charset=utf-8", ByteArray(0))
+            }
             val asset = ReaderAssets.route(url) ?: return refuse(url)
             return try {
                 val body = if (asset.assetPath == "${ReaderAssets.READER_ROOT}/${ReaderAssets.PAGE_PATH}") {
@@ -379,16 +386,12 @@ class MainActivity : Activity() {
         // still tries to navigate is refused.
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
 
-        override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
-            portPosted = false
-        }
-
+        // Once more if the page has not answered on its first port: a port
+        // sent before the WebView had switched to this page is lost.
         override fun onPageFinished(view: WebView, url: String) {
-            if (view === webView && !portPosted && url.startsWith(ReaderAssets.PAGE_URL)) {
-                portPosted = true
-                phase("page loaded")
-                connect(view)
-            }
+            if (view !== webView || !url.startsWith(ReaderAssets.PAGE_URL)) return
+            phase("page loaded")
+            if (!readerReady) connect(view)
         }
 
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
@@ -437,7 +440,8 @@ class MainActivity : Activity() {
         return WebResourceResponse("text/plain", "utf-8", 404, "Not Found", HEADERS, ByteArrayInputStream(ByteArray(0)))
     }
 
-    private fun connect(view: WebView) {
+    /** Gives the page a port to talk to the app on, in place of any before it. */
+    internal fun connect(view: WebView) {
         val (mine, theirs) = view.createWebMessageChannel()
         mine.setWebMessageCallback(
             object : WebMessagePort.WebMessageCallback() {

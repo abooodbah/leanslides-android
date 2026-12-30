@@ -127,7 +127,8 @@ class ReaderAssetsTest {
 
     @Test
     fun thePageAddressCarriesTheLanguage() {
-        assertEquals("https://app.leanslides.invalid/reader.html?lang=zh-CN", ReaderAssets.pageUrl("zh-CN"))
-        assertEquals("reader.html", ReaderAssets.assetPath(ReaderAssets.pageUrl("ja")))
+        assertEquals("https://app.leanslides.invalid/reader.html?lang=zh-CN", ReaderAssets.pageUrl("zh-CN", opening = false))
+        assertEquals("https://app.leanslides.invalid/reader.html?lang=ja&opening=1", ReaderAssets.pageUrl("ja", opening = true))
+        assertEquals("reader.html", ReaderAssets.assetPath(ReaderAssets.pageUrl("ja", opening = true)))
     }
 }
