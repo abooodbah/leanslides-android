@@ -20,6 +20,17 @@
   visibility: hidden;
 }
 
+/* reader.css makes every transition very short for reduced motion, which also
+   gives every element one. The page being shown would then pass down it one
+   element after another. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-property: none !important;
+  }
+}
+
 .android-sheet,
 .android-scrim,
 .android-fab,
