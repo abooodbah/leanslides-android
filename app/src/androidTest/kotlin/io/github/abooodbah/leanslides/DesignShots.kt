@@ -63,7 +63,12 @@ class DesignShots {
                     Reader.waitFor(scenario, "!document.getElementById('slidesSheet').hidden")
                     Reader.waitFor(scenario, "document.querySelectorAll('#thumbList [data-drawn=yes]').length === 5")
                     shoot("$language-320-sheet")
+                    tapIf(scenario, "#slidesSheet .android-sheet-close")
                 }
+                tapIf(scenario, "#settingsButton")
+                Reader.waitFor(scenario, "!document.getElementById('settingsPanel').hidden")
+                Reader.js(scenario, "document.getElementById('settingsPanel').scrollTo(0, 100000)")
+                shoot("$language-320-settings-end")
             }
             Reader.context.getSharedPreferences("reader", android.content.Context.MODE_PRIVATE).edit().clear().commit()
         }
@@ -90,6 +95,8 @@ class DesignShots {
             tapIf(scenario, "#settingsButton")
             Reader.waitFor(scenario, "!document.getElementById('settingsPanel').hidden")
             shoot("settings")
+            Reader.js(scenario, "document.getElementById('settingsPanel').scrollTo(0, 100000)")
+            shoot("settings-end")
             tapIf(scenario, "#settingsClose")
             Reader.waitFor(scenario, "document.getElementById('settingsPanel').hidden")
             Reader.js(
@@ -99,6 +106,17 @@ class DesignShots {
             Reader.waitFor(scenario, "document.getElementById('findCount').textContent !== ''")
             shoot("find")
             Reader.js(scenario, "document.getElementById('findInput').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))")
+        }
+        // Left on slide 4 and opened again.
+        Reader.open(Reader.GARDEN).use { scenario ->
+            Reader.waitForDeck(scenario)
+            repeat(3) { tapIf(scenario, "#androidNext") }
+            Reader.waitFor(scenario, "document.querySelector('#stage [data-rendered-slide=\"3\"]')")
+            SystemClock.sleep(500)
+        }
+        Reader.reopen(Reader.GARDEN).use { scenario ->
+            Reader.waitForDeck(scenario)
+            shoot("reopened")
         }
         Reader.open("android/damaged/truncated.pptx").use { scenario ->
             Reader.waitForFallback(scenario)
