@@ -25,7 +25,12 @@
 # meminfo and dumpsys gfxinfo. These are emulator numbers (x86_64, no GPU),
 # not phone numbers.
 #
-# QUICK=1 stops after the cold starts with a file and the memory.
+# "Slide on the screen" is taken from screen captures, not from the app
+# (scripts/on-screen.sh). Android can call a page drawn while the emulator's
+# graphics thread is still at work on that picture, so "Fully drawn" can come
+# well before a person sees the slide.
+#
+# SCREEN_ONLY=1 takes only that one. QUICK=1 stops after the cold starts with a file and the memory.
 set -euo pipefail
 
 DIR=${1:?usage: scripts/measure.sh DIR}
@@ -139,6 +144,7 @@ launch_empty() { # label
   adb shell am start-activity -W -n "$pkg/.MainActivity" | tr -d '\r'
 }
 
+QUICK=${QUICK:-${SCREEN_ONLY:-}}
 declare -A EMPTY_FIRST=() EMPTY_DRAWN=()
 [ -n "${QUICK:-}" ] || for round in $(seq 1 "$ROUNDS"); do
   mapfile -t ordered < <(order "$round")
@@ -159,7 +165,7 @@ done
 
 # Cold start with the small file.
 declare -A FIRST=() DRAWN=()
-for round in $(seq 1 "$ROUNDS"); do
+[ -n "${SCREEN_ONLY:-}" ] || for round in $(seq 1 "$ROUNDS"); do
   mapfile -t ordered < <(order "$round")
   for position in "${!ordered[@]}"; do
     label=${ordered[$position]}
@@ -179,9 +185,31 @@ for round in $(seq 1 "$ROUNDS"); do
   done
 done
 
+# The same start, seen from outside: when the band of the screen where the
+# slide is first looks as it does once all is still.
+adb push "$(dirname "$0")/on-screen.sh" /data/local/tmp/on-screen.sh >/dev/null
+declare -A SEEN=()
+for round in $(seq 1 "$ROUNDS"); do
+  mapfile -t ordered < <(order "$round")
+  for label in "${ordered[@]}"; do
+    pkg=${PKG[$label]}
+    open_file "$label" "${SMALL[$label]}" >/dev/null # warm-up
+    fully_drawn "$label" 30 >/dev/null
+    for _ in $(seq 1 "$STARTS_PER_ROUND"); do
+      adb logcat -c
+      captures=$(adb shell sh /data/local/tmp/on-screen.sh "$pkg" "content://$pkg.fixtures/${SMALL[$label]}" "${TYPE[$label]}" 7 | tr -d '\r')
+      seen=$(awk '{ at[NR] = $1; band[NR] = $2 } END { n = NR; while (n > 1 && band[n - 1] == band[NR]) n--; print n > 1 ? at[n] : "NA" }' <<<"$captures")
+      drawn=$(fully_drawn "$label" 5)
+      log "screen round $round $label: slide on the screen $seen ms, said drawn $drawn ms, $(wc -l <<<"$captures") captures, changes: $(awk '$2 != last { printf "%s %s; ", $1, $2; last = $2 }' <<<"$captures")"
+      SEEN[$label]+="$seen"$'\n'
+    done
+    adb shell am force-stop "$pkg"
+  done
+done
+
 # The large file: time to the first slide or page, then memory once it is shown.
 declare -A LARGE_DRAWN=() APP=() RENDERER=() TOTAL=()
-for round in $(seq 1 "$LARGE_ROUNDS"); do
+[ -n "${SCREEN_ONLY:-}" ] || for round in $(seq 1 "$LARGE_ROUNDS"); do
   mapfile -t ordered < <(order "$round")
   for label in "${ordered[@]}"; do
     open_file "$label" "${LARGE[$label]}" >/dev/null
@@ -289,6 +317,8 @@ row "Small file" SMALL
 cells "Cold start to first frame, ms" FIRST
 cells "Cold start to first slide or page drawn, ms" DRAWN
 slow_row "Starts over $SLOW_MS ms" DRAWN
+cells "Slide on the screen, from screen captures, ms" SEEN
+slow_row "On the screen after $SLOW_MS ms" SEEN
 row "Large file" LARGE
 cells "Cold start to first slide or page drawn, ms" LARGE_DRAWN
 slow_row "Starts over $SLOW_MS ms" LARGE_DRAWN

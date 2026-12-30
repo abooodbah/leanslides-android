@@ -9,7 +9,7 @@ on:
       only:
         description: "Which jobs to run."
         type: choice
-        options: [all, tests, measure, trace, shots]
+        options: [all, tests, measure, screen, trace, shots]
         default: all
       before:
         description: "Commit the measurements compare with. Empty: version 0.2.0."
@@ -216,13 +216,14 @@ jobs:
     # commit the run was given (scripts/build-before.sh) and, when asked for,
     # of the comparison app in scripts/build-comparison.sh, on one emulator,
     # taking turns.
-    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'measure' || inputs.only == 'trace'))
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && (inputs.only == 'all' || inputs.only == 'measure' || inputs.only == 'screen' || inputs.only == 'trace'))
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
       LABELS: ${{ inputs.labels || 'before same slides' }}
       ROUNDS: ${{ inputs.rounds || '6' }}
       QUICK: ${{ inputs.quick && '1' || '' }}
+      SCREEN_ONLY: ${{ inputs.only == 'screen' && '1' || '' }}
       BEFORE: ${{ inputs.before }}
     steps:
       - name: Check out source
