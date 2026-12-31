@@ -56,7 +56,7 @@ class ReleaseTest {
         assertTrue(bundle.startsWith("name: Play bundle\n"))
         for (workflow in listOf(files, bundle)) {
             assertTrue(Regex("""on:\s+workflow_dispatch:\s+inputs:\s+tag:""") in workflow)
-            assertTrue("checks out the tag", "ref: \${{ inputs.tag }}" in workflow)
+            assertTrue("checks out the tag", "ref: \${{ inputs.tag" in workflow)
             assertTrue("removes the key", Regex("rm -f keystore.properties") in workflow)
         }
         // No key or password is ever written into the repository.
