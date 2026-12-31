@@ -1,0 +1,6 @@
+{
+  "version": "0.3.0",
+  "notes": {
+    "en-US": "A presentation now reopens on the slide you left it on, and a file opens straight on its slide. The interface is also in Russian. \"Forget all reading positions\" in Settings deletes what is remembered. No permissions, no network."
+  }
+}
